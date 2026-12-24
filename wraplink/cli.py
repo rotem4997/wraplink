@@ -13,6 +13,7 @@ from .lasagna import Lasagna
 
 WARN, REFUSE = 6, 15  # degrees between a piece and the Lasagna normals
 JUMPY, FEW = 0.4, 0.25  # shares at which `check_answer` speaks up
+LOOSE = 0.15  # and the hold on a block of pieces below which it does
 
 
 def do_download(a):
@@ -94,8 +95,9 @@ def check_normals(field, names, grids, z):
             print(f"  {off[i]:3.0f} degrees  {names[i]}")
 
 
-def check_answer(names, found, angles, first, sense):
+def check_answer(names, grids, got, angles, sense):
     """Say so when the pieces are of a kind for which the hints were often wrong in our tests."""
+    found, first = got.found, got.first
     without = len(names) - len(first)
     if without > FEW * len(names):
         print(
@@ -116,6 +118,17 @@ def check_answer(names, found, angles, first, sense):
             "a row without pieces, the two sides did not fit together in our tests."
         )
 
+    hold, block = hints.loose_block(got.pairs, got.cross, got.numbers, grids, sense)
+    if hold < LOOSE:
+        size = np.array([np.isfinite(g[..., 0]).sum() for g in grids])
+        print(
+            f"WARNING: almost nothing ties {len(block)} pieces, {size[block].sum() / size.sum():.0%} of "
+            "the surface, to the rest. Their numbers fit each other, but all of them could be one "
+            "winding off together. Look at the place where they meet the others, for example at:"
+        )
+        for i in sorted(block, key=lambda i: -size[i])[:5]:
+            print(f"  {names[i]}")
+
 
 def do_hints(a):
     z0, z1 = a.z
@@ -130,16 +143,23 @@ def do_hints(a):
     found = hints.landings(
         field, grids, centres, z0, z1, a.workers, step
     )
-    pairs = hints.vote(found)
-    if not pairs:
+    angles = hints.unwrapped(grids, centres)
+    if a.as_counted:
+        got = hints.answer(found, angles, sense)
+    else:
+        got = hints.adapted(found, grids, centres, angles, sense)
+    if not got:
         raise SystemExit(
             f"no hints: {len(found.z)} landings, none of them enough for a pair"
         )
-    angles = hints.unwrapped(grids, centres)
-    cross = hints.crossings(found, pairs, angles)
-    first = hints.number(pairs, cross, sense)
-    numbers = hints.recheck(found, angles, first, sense)
-    check_answer(names, found, angles, first, sense)
+    if not a.as_counted:
+        low, middle, high = np.percentile(got.scale, [5, 50, 95])
+        print(
+            f"Lasagna counts about {middle:.2f} sheets for every real one here ({low:.2f} to "
+            f"{high:.2f} from place to place), judging by the pieces; this was corrected"
+        )
+    found, pairs, cross, numbers = got.found, got.pairs, got.cross, got.numbers
+    check_answer(names, grids, got, angles, sense)
     windings = hints.solve(pairs, cross, sense, numbers)
     points = hints.pick(found, pairs, cross, windings, grids, z0, z1)
     points = [(n, low * unit, high * unit, w) for n, low, high, w in points]
@@ -238,6 +258,11 @@ def main(argv=None):
         type=float,
         help="full-size voxels between the slices looked at (default: 184 in a 2.4 micron scan, "
         "46 in a 9.4 micron one); take half for pieces under 5 mm, it takes twice as long",
+    )
+    p.add_argument(
+        "--as-counted",
+        action="store_true",
+        help="take Lasagna's counts as they are, without correcting them place by place, as in 0.2.0",
     )
     p.add_argument("--out", default="hints.json", help="VC3D point collections")
     p.add_argument("--pairs", help="also write the hints as a table (CSV)")

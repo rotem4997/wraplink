@@ -511,3 +511,74 @@ def test_a_coarse_scan_gives_the_same_hints(scroll, tmp_path):
             assert np.allclose(np.array(got[k]["points"][i]["p"]) * 4, p["p"])
             assert got[k]["points"][i]["wind_a"] == p["wind_a"]
     assert len(got) == len(want["collections"])
+
+
+def facing(counted, pieces_):
+    """Pieces in a row, each one to three sheets from the next, and too many sheets counted."""
+    rng = np.random.default_rng(0)
+    row = np.repeat(np.arange(pieces_ - 1), 10)
+    apart = rng.integers(1, 4, pieces_ - 1)[row]
+    zero = np.zeros_like(row)
+    return hints.Landings(
+        np.c_[row, zero, zero],
+        np.c_[row + 1, zero, zero],
+        apart * counted + rng.normal(0, 0.1, len(row)),
+        rng.uniform(-0.05, 0.05, len(row)),
+        zero,
+    )
+
+
+def test_a_wrong_density_shows_in_the_pieces():
+    grids = [np.array([[[2000.0 + 5 * i, 0, 500]]]) for i in range(400)]
+    centres = np.array([[0.0, 1000], [0, 0], [0, 0]])
+    scale, whole = hints.miscount(facing(1.2, 400), grids, centres)
+    assert np.allclose(scale, 1.2, atol=0.021) and whole == pytest.approx(1.2, abs=0.021)
+    assert hints.miscount(facing(1.2, 100), grids, centres) is None  # too few to tell
+
+
+def test_counts_are_corrected_place_by_place(scroll):
+    """Lasagna counts 25% too many on one side of the scroll and 10% too few on the other."""
+    root, manifest = scroll
+    _, grids = pieces.load_all([root / "pieces"], 1.0, Z)
+    centres = pieces.umbilicus(root / "umb.json")
+    found = hints.landings(Lasagna(manifest), grids, centres, *Z)
+    angles = hints.unwrapped(grids, centres)
+    right = hints.answer(found, angles, "CW")
+    wrong = np.where(hints.look_up(angles, found.a) % 1 < 0.5, 1.25, 0.9)
+    bent = hints.replace(found, sheets=found.sheets * wrong)
+    got = hints.adapted(bent, grids, centres, angles, "CW")
+    as_counted = hints.answer(bent, angles, "CW")
+    step = {i: got.numbers[i][0] - right.numbers[i][0] for i in right.numbers}
+    assert len(set(step.values())) == 1
+    assert got.against <= as_counted.against
+    assert np.corrcoef(got.scale, wrong)[0, 1] > 0.5
+
+
+def test_long_counts_numbered_one_off_do_not_pull_the_scale():
+    """Beside a gap a count of 4.5 sheets can be numbered 5 where 4 is right; the scale is 1.1."""
+    row = np.arange(200)
+    zero = np.zeros_like(row)
+    a = np.r_[np.c_[row, zero, zero], np.c_[row, zero, zero]]
+    b = np.r_[np.c_[row + 200, zero, zero], np.c_[row + 400, zero, zero]]
+    counts = np.r_[np.full(200, 1.1), np.full(200, 4.5)]
+    found = hints.Landings(a, b, counts, np.zeros(400), np.zeros(400, int))
+    angles = [np.array([[0.2]])] * 600
+    numbers = {i: ((0, 1, 5)[i // 200], 0, 1.0) for i in range(600)}
+    scale = hints.local_scale(found, angles, numbers, np.ones(400), "CW")
+    assert np.allclose(scale, 1.1, atol=0.01)
+
+
+def test_a_block_that_nothing_holds():
+    """Two halves, each well tied, with links between them that say one thing as often as another."""
+    row = np.arange(1)
+    pair = lambda a, b, w: hints.Pair(a, b, w, 0.8, 100, row, row, 0.1)
+    halves = [range(10), range(10, 20)]
+    inside = [pair(a, b, 0) for h in halves for a in h for b in h if a < b]
+    grids = [np.zeros((5, 5, 3))] * 20
+    numbers = {i: (0, 0, 1.0) for i in range(20)}
+    torn = inside + [pair(0, 10, 0), pair(1, 11, 1), pair(2, 12, 0), pair(3, 13, 1)]
+    firm = inside + [pair(k, k + 10, 0) for k in range(10)]
+    hold, block = hints.loose_block(torn, [(0.0, None)] * len(torn), numbers, grids)
+    assert abs(hold) < 0.01 and sorted(block) in ([*range(10)], [*range(10, 20)])
+    hold, _ = hints.loose_block(firm, [(0.0, None)] * len(firm), numbers, grids)
+    assert hold > 0.9

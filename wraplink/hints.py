@@ -8,13 +8,13 @@ numbers and any known answer play no part.
 """
 
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
-from scipy.ndimage import binary_erosion, label, map_coordinates
+from scipy.ndimage import binary_erosion, gaussian_filter, label, map_coordinates
 from scipy.optimize import linprog
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse import coo_matrix, csr_matrix
+from scipy.sparse.csgraph import breadth_first_order, connected_components, maximum_flow
 from scipy.spatial import cKDTree
 
 # Lengths below are in voxels of a 2.4 micron scan, where a Lasagna voxel is 16 of them. In a coarser
@@ -32,6 +32,7 @@ ACROSS = (
     1.3  # a landing must lie straight across the sheets within this, Lasagna voxels
 )
 MAX_SHEETS = 4.6  # do not trust longer counts
+COUNTED = 7  # longest count kept until the density is checked, or its limit looks like a distance
 MIN_LANDINGS, MIN_SLICES, MIN_SHARE = 15, 3, 0.6  # what a pair of pieces needs
 NEAR = 0.15  # a link counts for less by a factor e for every such part of a turn travelled
 CLEARLY = 1.3  # a piece moves in `recheck` when the new number has so much more behind it
@@ -40,6 +41,17 @@ BLOCK = 8  # vertices a side, for the second look at a piece
 MAX_OFF = 6  # how far off a block may say its piece is
 TOUCH = 24  # another piece this close to a vertex touches it
 ASIDE = 90  # how far to the side to look for one
+SCALES = np.arange(0.9, 2.001, 0.02)  # how many sheets Lasagna may count for one
+ENOUGH = 300  # pairs of pieces that face each other, needed to tell
+AROUND = 1000  # the scale at a radius is read from the pairs this close to it
+BETTER = 0.9  # start from that scale only if the links then contradict each other so much less
+ADAPT = 4  # rounds of reading the local scale from the numbers and numbering again
+CELL = (0.5, 1 / 16, 500)  # windings, turns and height; the local scale is read in such cells
+SMOOTH = (1, 1 / 16, 1500)  # and smoothed over these
+SHORT = 2  # sheets; a longer count that is numbered one off would pull the scale until it seems right
+PRIOR = 200  # sheets' worth of trust in the scale of the whole window
+TRIES = 40  # pieces from which `loose_block` starts
+LARGE = 0.1  # share of the surface that makes a block worth a warning
 PICKS = 3  # point pairs written per hint
 
 
@@ -157,7 +169,7 @@ def land(field, grids, centres, z):
                     .mean(1)
                 )
                 count = mean * np.linalg.norm(b - a, axis=1) * np.sign(across[straight])
-                keep = np.abs(count) < MAX_SHEETS
+                keep = np.abs(count) < COUNTED
                 out.append(
                     np.column_stack(
                         [
@@ -220,8 +232,54 @@ def landings(field, grids, centres, z0, z1, workers=1, step=SLICE_STEP):
     else:
         rows = [land(field, grids, centres, z) for z in jobs]
     rows = np.concatenate(rows)
-    ends = rows[:, :6].astype(int)
+    ends = rows[:, :6].astype(np.int32)
     return Landings(ends[:, :3], ends[:, 3:], rows[:, 6], rows[:, 7], rows[:, 8])
+
+
+def trusted(found):
+    """Only the landings whose counts are short enough. Call it after the counts are corrected."""
+    k = np.abs(found.sheets) < MAX_SHEETS
+    return Landings(found.a[k], found.b[k], found.sheets[k], found.turn[k], found.z[k])
+
+
+def miscount(found, grids, centres):
+    """How many sheets the density counts for every real one, read from the pieces alone.
+
+    Pieces that face each other are a whole number of sheets apart, so the right scale is the one
+    that brings their counts closest to whole numbers. Returns the scale of every landing (it may
+    change with the radius) and the scale of all together, or None when there are too few pairs and
+    there is nothing to tell by.
+    """
+    q = np.flatnonzero(np.abs(found.turn) < 0.1)
+    a, b = found.a[q, 0].astype(np.int64), found.b[q, 0].astype(np.int64)
+    sheets = np.where(a < b, 1, -1) * found.sheets[q]
+    p = look_up(grids, found.a)
+    z, x, y = centres
+    radius = np.hypot(p[:, 0] - np.interp(p[:, 2], z, x), p[:, 1] - np.interp(p[:, 2], z, y))
+    key = np.minimum(a, b) * len(grids) + np.maximum(a, b)
+    order = np.argsort(key, kind="stable")
+    apart = []
+    for rows in np.split(order, np.flatnonzero(np.diff(key[order])) + 1):
+        if len(rows) < 8:
+            continue
+        low, middle, high = np.percentile(sheets[rows], [25, 50, 75])
+        if high - low < 0.5 and 0.5 < abs(middle) < 6:
+            apart.append((np.median(radius[q[rows]]), abs(middle)))
+    if len(apart) < ENOUGH:
+        return None
+    at, count = np.array(apart).T
+
+    def best(count):
+        return SCALES[np.cos(2 * np.pi * count / SCALES[:, None]).mean(1).argmax()]
+
+    whole = best(count)
+    places = np.arange(at.min(), at.max() + 400, 400)
+    near = [np.abs(at - r) < AROUND for r in places]
+    enough = [n.sum() >= ENOUGH for n in near]
+    if not any(enough):
+        return np.full(len(radius), whole), whole
+    scale = [best(count[n]) for n, e in zip(near, enough) if e]
+    return np.interp(radius, places[enough], scale), whole
 
 
 def vote(found):
@@ -287,11 +345,11 @@ def unwrapped(grids, centres):
 
 
 def look_up(angles, ends):
-    """The angle at every (piece, row, column)."""
+    """The angle, or whatever else the grids hold, at every (piece, row, column)."""
     wide = np.array([a.shape[1] for a in angles])
-    begin = np.r_[0, np.cumsum([a.size for a in angles])[:-1]]
+    begin = np.r_[0, np.cumsum([a.shape[0] * a.shape[1] for a in angles])[:-1]]
     i, r, c = np.asarray(ends).reshape(-1, 3).T
-    return np.concatenate([a.ravel() for a in angles])[begin[i] + r * wide[i] + c]
+    return np.concatenate([a.reshape(-1, *a.shape[2:]) for a in angles])[begin[i] + r * wide[i] + c]
 
 
 def crossings(found, pairs, angles):
@@ -402,6 +460,199 @@ def recheck(found, angles, numbers, sense="ACW"):
         if i not in out:
             out[i] = (n, 1 + rest.index(group), share)
     return out
+
+
+def contradiction(found, pairs, cross, numbers, sense="ACW"):
+    """Weight share of the links that the numbers go against. Needs no known answer."""
+    turn = {"ACW": 1, "CW": -1}[sense]
+    against = total = 0.0
+    for p, (c, _) in zip(pairs, cross):
+        low, high = numbers.get(p.low), numbers.get(p.high)
+        if low and high and low[1] == high[1]:
+            total += p.weight
+            against += p.weight * (abs(high[0] - low[0] - p.winding + turn * c) > 0.5)
+    return against / total if total else 0.0
+
+
+def local_scale(found, angles, numbers, scale, sense="ACW"):
+    """How many sheets the density counts for every real one, place by place, given the numbers.
+
+    The numbers say how many sheets lie between the ends of every landing. Landings that agree with
+    them are compared with what they counted, in cells of winding, angle and height. Where there are
+    few, the scale of the whole window takes over. `found` holds the counts as they came, `scale` is
+    the one used so far. Returns the new scale of every landing.
+    """
+    turn = {"ACW": 1, "CW": -1}[sense]
+    groups = [g for _, g, _ in numbers.values()]
+    largest = max(set(groups), key=groups.count)
+    x = np.full(len(angles), np.nan)
+    for i, (n, group, _) in numbers.items():
+        if group == largest:
+            x[i] = n
+    a, b = found.a, found.b
+    angle = look_up(angles, a)
+    gone = np.round(found.turn - (look_up(angles, b) - angle))
+    sheets = x[b[:, 0]] - x[a[:, 0]] + turn * gone
+    winding = x[a[:, 0]] - turn * angle  # where the landing starts
+    agree = (np.abs(sheets) >= 1) & (np.abs(sheets) <= SHORT)  # False for NaN
+    agree &= np.abs(found.sheets / scale - sheets) < 0.6
+    if not agree.any():
+        return scale
+    low = np.nanmin(winding) - 6
+    height = (found.z - found.z.min()) * VOXEL
+    size = (
+        int((np.nanmax(winding) + 6 - low) / CELL[0]) + 1,
+        round(1 / CELL[1]),
+        int(height.max() / CELL[2]) + 1,
+    )
+
+    def cells(at, rows):
+        row = np.clip(np.nan_to_num((at - low) / CELL[0]), 0, size[0] - 1).astype(int)
+        column = (angle[rows] % 1 / CELL[1]).astype(int) % size[1]
+        return row, column, (height[rows] / CELL[2]).astype(int)
+
+    where = cells((winding + sheets / 2)[agree], agree)
+    counted, real = np.zeros(size), np.zeros(size)
+    np.add.at(counted, where, (found.sheets * np.sign(sheets))[agree])
+    np.add.at(real, where, np.abs(sheets[agree]))
+    whole = counted.sum() / real.sum()
+    wide = [s / c for s, c in zip(SMOOTH, CELL)]
+    one = np.zeros(size)
+    one[tuple(k // 2 for k in size)] = 1
+    peak = gaussian_filter(one, wide, mode=("nearest", "wrap", "nearest")).max()
+    counted, real = (
+        gaussian_filter(v, wide, mode=("nearest", "wrap", "nearest")) / peak
+        for v in (counted, real)
+    )
+    field = (counted + PRIOR * whole) / (real + PRIOR)
+    return field[cells(winding + found.sheets / whole / 2, slice(None))]
+
+
+@dataclass
+class Answer:
+    """What the landings say after the vote, the solution and the second vote."""
+
+    found: Landings
+    pairs: list
+    cross: list
+    first: dict
+    numbers: dict
+    against: float
+    scale: np.ndarray  # one per landing as it came, before `trusted`
+
+
+def answer(found, angles, sense="ACW", scale=1.0):
+    """Vote, solve and vote again with the counts divided by `scale`; None without any pair."""
+    scale = np.broadcast_to(scale, found.sheets.shape)
+    used = trusted(replace(found, sheets=found.sheets / scale))
+    pairs = vote(used)
+    if not pairs:
+        return None
+    cross = crossings(used, pairs, angles)
+    first = number(pairs, cross, sense)
+    numbers = recheck(used, angles, first, sense)
+    against = contradiction(used, pairs, cross, numbers, sense)
+    return Answer(used, pairs, cross, first, numbers, against, scale)
+
+
+def adapted(found, grids, centres, angles, sense="ACW"):
+    """Like `answer`, with the counts corrected place by place.
+
+    Lasagna's density counts too many or too few sheets, and not everywhere the same. The first
+    numbers show where, a corrected count gives better numbers, and so on. One scale for all,
+    `miscount`, is only a place to start from, and only where the links then agree clearly better.
+    """
+
+    def brief(scale):  # an answer holds its own copy of the landings, so keep only what is needed
+        got = answer(found, angles, sense, scale)
+        return got and (got.against, got.numbers, got.scale)
+
+    best = brief(1.0)
+    if best is None:
+        return None
+    whole = miscount(found, grids, centres)
+    if whole:
+        other = brief(whole[0])
+        if other and other[0] < BETTER * best[0]:
+            best = other
+    for _ in range(ADAPT - 1):
+        best = brief(local_scale(found, angles, *best[1:], sense)) or best
+    last = answer(found, angles, sense, local_scale(found, angles, *best[1:], sense))
+    return last or answer(found, angles, sense, best[2])
+
+
+def loose_block(pairs, cross, numbers, grids, sense="ACW", seed=0):
+    """The large block of pieces that could most easily move by one winding, all together.
+
+    The numbers can be right on both sides of a seam and one off across it, and then few links speak
+    against it. So hold the largest piece, move another one by one winding, and let every other
+    piece go with the side where the links are contradicted least (a minimum cut). Returns how much
+    contradiction the move adds for the weight of the links it stretches (about 0.4 or more in good
+    windows, near 0 or below when nothing decides), and the names of the pieces, as indices. (inf,
+    []) when no block holds LARGE of the surface.
+    """
+    turn = {"ACW": 1, "CW": -1}[sense]
+    groups = [g for _, g, _ in numbers.values()]
+    largest = max(set(groups), key=groups.count)
+    nodes = [i for i, v in numbers.items() if v[1] == largest]
+    index = {x: k for k, x in enumerate(nodes)}
+    surface = np.array([np.isfinite(grids[i][..., 0]).sum() for i in nodes], float)
+    surface /= surface.sum()
+    n = len(nodes)
+    links = [
+        (index[p.low], index[p.high], p.weight, p.winding - turn * c)
+        for p, (c, _) in zip(pairs, cross)
+        if p.low in index and p.high in index
+    ]
+    if n < 3 or not links:
+        return np.inf, []
+    a, b, weight, value = map(np.array, zip(*links))
+    x = np.array([numbers[i][0] for i in nodes])
+    off = x[b] - x[a] - value
+    # what it costs when only b moves up, and when only a does; the sum is never negative
+    only_b = weight * (np.abs(off + 1) - np.abs(off))
+    only_a = weight * (np.abs(off - 1) - np.abs(off))
+    alone, edge_ab, edge_ba = np.zeros(n), only_b.copy(), only_a.copy()
+    for edge, other, up, down in ((edge_ab, edge_ba, b, a), (edge_ba, edge_ab, a, b)):
+        gain = edge < 0  # moved over to the pieces, because a cut takes no negative weight
+        np.add.at(alone, up[gain], edge[gain])
+        np.add.at(alone, down[gain], -edge[gain])
+        other[gain] += edge[gain]
+        edge[gain] = 0
+    stay, move = n, n + 1
+    every = np.arange(n)
+    start = np.r_[a, b, np.full(n, stay), every]
+    end = np.r_[b, a, every, np.full(n, move)]
+    room = np.r_[edge_ab, edge_ba, np.maximum(alone, 0), np.maximum(-alone, 0)]
+    hub = int(surface.argmax())
+    rng = np.random.default_rng(seed)
+    others = rng.choice(n, min(n, TRIES, np.count_nonzero(surface)), replace=False, p=surface)
+    best = np.inf, []
+    for other in others[others != hub]:
+        for fixed, moved in ((hub, other), (other, hub)):
+            flow = csr_matrix(
+                (
+                    np.round(np.r_[room, 1e6, 1e6] * 1000).astype(np.int32),
+                    (np.r_[start, stay, moved], np.r_[end, fixed, move]),
+                ),
+                (n + 2, n + 2),
+            )
+            left = flow - maximum_flow(flow, stay, move).flow
+            left.data = np.maximum(left.data, 0)
+            left.eliminate_zeros()
+            up = np.ones(n + 2, bool)
+            up[breadth_first_order(left, stay, return_predecessors=False)] = False
+            up = up[:n]
+            share = surface[up].sum()
+            if not LARGE <= share <= 1 - LARGE:
+                continue
+            stretched = up[a] != up[b]
+            cost = only_b[up[b] & ~up[a]].sum() + only_a[up[a] & ~up[b]].sum()
+            ratio = cost / weight[stretched].sum() if stretched.any() else 0.0
+            if ratio < best[0]:
+                side = up if share <= 0.5 else ~up
+                best = float(ratio), [nodes[k] for k in np.flatnonzero(side)]
+    return best
 
 
 def second_look(found, angles, numbers, sense="ACW"):

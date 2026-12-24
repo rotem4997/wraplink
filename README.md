@@ -31,7 +31,23 @@ Version 0.2 was then tested on 11 more wraps, and on two other heights of PHerc1
 
 Each is a window of 680 slices. The two PHerc1667 windows are other heights of the wraps used before, not new wraps. In the upper one the hints themselves are poor: they split most wraps between two neighbouring numbers, and wraplink gives no warning there.
 
-The second vote (step 5 below) and the new places of the points (step 6) came after these tests. On the windows we looked at they did no harm and mostly helped, but the final version as a whole has not had a clean test.
+The second vote (step 5 below), the correction of the counts (step 6) and the new places of the points (step 7) came after these tests. The final version as a whole has not had a clean test of its fits.
+
+**New in 0.2.1: the counts correct themselves.** Lasagna's sheet density counts too many sheets almost everywhere, 3 to 22% in our windows, and not by the same amount in every place. wraplink now reads the error from its own answer, place by place, and corrects it. Winding per piece straight from the hints, no fit, share right:
+
+| window | 0.2.0 | 0.2.1 |
+|---|---|---|
+| PHerc0139 w036 to w049, three windows | 94, 97, 91% | 94, 98, 91% |
+| PHerc0139 w023 to w033, one window | 96% | 96% |
+| PHerc1667 w028 to w033, lower, middle, upper window | 96, 97, 43% | 100, 99, 43% |
+| PHercParis4, windings 15 to 45, two windows | 83, 86% | 91, 99.5% |
+| PHerc0139 w036 to w049, first window, pieces cut to 4.6 mm | 81% | 91% |
+| PHerc0139 w036 to w049, first window, only a quarter of the pieces | 74% | 86% |
+| PHerc0139 w056 to w059, two height ranges | 75.4, 91.2% | 76.5, 91.5% |
+
+The gain is where it was hard: small pieces, few pieces, and PHercParis4. On ground that was already good it is small, and in the hard upper window of PHerc1667 there is none. Every number is the middle one of several random orders of the pieces (the second PHercParis4 window: one order), because ties can fall either way. In most windows the order changed nothing; in the upper PHerc1667 window 0.2.1 gave 40 to 56%.
+
+All of these were development windows by the end. Only the last row began as a clean test, with the rules written down first: 75.4 to 76.1% and 91.2 to 91.5%. After it we changed one rule (see [docs/tests.md](docs/tests.md#correcting-the-counts)), so the row above is a second look. In whole fits with large pieces the correction changed little, one run each, 0.2.0 to 0.2.1: 92.2 to 92.5% and 80.1 to 81.3% on PHerc0139 (hints from just before that last change), and from 53.4 to 52.5% in the lower window of PHerc1667. With small pieces it helped: with every piece of the first PHerc0139 window cut to 4.6 mm, the fit put 17% on the right sheet without hints, 67% with the hints of 0.2.0 and **72%** with 0.2.1 (two seeds each, within 2 points of each other).
 
 The two scrolls of the first table and w023 to w033 were wraps the method had never seen. For every test the windows, settings, seeds and measure were written down before the first fit.
 
@@ -60,8 +76,8 @@ Reader V5 by Domenico Russo, run on the published wraps w043 and w044. It was pa
 - **It is not an unrolled scroll.** Each test is one window of 680 slices (6.5 mm) with 6 or 11 wraps.
 - **Between the pieces the surface is not placed closely.** Even with Villa's last step on, the fitted surface lies on the papyrus no better than chance where no piece was given.
 - **Two scrolls, not all scrolls.** It needs Lasagna normals that fit the sheets. On the outer wraps of PHerc1667 (w035 to w041) they do not, and nothing was tested there.
-- **Not shown to work on PHercParis4.** The tool runs there (5,146 pieces in about four and a half minutes), but in a first look the numbers were weak, and no fit has been tested. The prediction of a scroll being public does not mean that the hints are good on it.
-- **Not shown to work on small pieces.** With pieces under 5 mm many more numbers are wrong (table below), and no fit was tested with them.
+- **On PHercParis4 only the inner windings.** From winding 15 to 45 the numbers look good (table above), counted against published turns. From 45 to 80 only about half agree with that key, and beyond 80 less than a fifth. The key itself may be wrong out there, so we cannot say which of the two fails.
+- **Not shown to work on very small pieces.** With pieces of 2.3 mm a quarter of the numbers is wrong (table below), and no fit was tested with them. Pieces of 4.6 mm were tested in one development window only.
 - **The PHerc1667 answer key is weaker.** It is only the numbers of the published wraps, and between w029 and w030 it looks doubtful. Some of the missing 28% may be errors in the key.
 - **On PHerc0139 w050 to w055 the hints mostly repair the spacing.** Without hints 88% was already nearest to its own sheet, with hints 93%.
 - **Single counts are often wrong.** Solving all pairs together changed 20% of them on PHerc1667 and 42% in the hardest window. Do not read one hint as proof that two pieces are n sheets apart.
@@ -154,7 +170,9 @@ wraplink hints pieces/ --inputs inputs.json --z 20324 23044 --piece-scale 4 --ou
 - If the Lasagna normals do not fit a piece, wraplink names it. If they fit hardly any, it stops.
 - Give at least 1,400 voxels of height; we used 2,720. For pieces under 5 mm add `--slice-step 92`. These are voxels of a 2.4 micron scan. In a 9.4 micron scan take a quarter: 350, 680 and 23.
 - wraplink fits its own distances to the scan: 2.4 micron scans have Lasagna voxels of 16 full-size voxels, 9.4 micron ones of 4. All our tests of the results were on 2.4 micron scans; on coarser ones only the arithmetic was tested.
-- wraplink warns when the pieces seem to jump between sheets, when the nearest pieces are four or more sheets apart, and when many pieces get no hint.
+- wraplink prints how many sheets Lasagna counts for every real one, and corrects it. `--as-counted` leaves the counts as they are, as version 0.2.0 did.
+- A large window needs memory: for 6,000 pieces of PHercParis4 the solving alone took 7 GB and 7 minutes.
+- wraplink warns when the pieces seem to jump between sheets, when the nearest pieces are four or more sheets apart, when many pieces get no hint, and when almost nothing ties a large block of pieces to the rest. Such a block can be one winding off as a whole, as in the upper PHerc1667 window. This last warning often comes when nothing is wrong: it also came in the lower PHerc1667 window, where 99.6% was right. It names the pieces to look at.
 
 Then load pieces and hints into one object store and fit. `--scale-factor` is 0.25 for pieces in 9.6 micron voxels and 1 for the hints:
 
@@ -179,22 +197,25 @@ To repeat the PHerc1667 test from the public data, see [docs/tests.md](docs/test
 
 Winding per piece straight from the hints, no fit, share right in one PHerc0139 window that was used for development:
 
-| situation | right |
-|---|---|
-| 14 wraps, 253 pieces, 2,720 voxels high | 94% |
-| 1 to 4 wraps in a row without pieces | 93 to 95% |
-| 5 wraps in a row without pieces | 70%, with a warning |
-| only half of the pieces | 93% |
-| only a quarter of the pieces | 74% |
-| only 2 or 3 wraps | 91 to 94% |
-| pieces cut to 4.6 mm | 82% |
-| pieces cut to 2.3 mm, `--slice-step 92` | 72% |
-| only 1,400 / 900 / 600 voxels high | 84 / 78 / 71%, with a warning |
-| published wraps, not cut into pieces | 57%, with a warning |
-| wrong `--sense` | 73%, **no warning** |
-| umbilicus 200 to 1,000 voxels off | about 92% (measured before step 5 existed) |
+| situation | right | warning |
+|---|---|---|
+| 14 wraps, 253 pieces, 2,720 voxels high | 94% | |
+| 1 to 3 wraps in a row without pieces | 95 to 96% | |
+| 4 wraps in a row without pieces | 95% | yes |
+| 5 wraps in a row without pieces | 71% | yes |
+| only half of the pieces | 94% | |
+| only a quarter of the pieces | 86% | yes |
+| only 2 or 3 wraps | 92 to 94% | with 2 |
+| pieces cut to 4.6 mm | 91% | yes |
+| pieces cut to 2.3 mm, `--slice-step 92` | 75% | yes |
+| only 1,400 / 900 / 600 voxels high | 85 / 77 / 71% | yes |
+| published wraps, not cut into pieces | 53% | yes |
+| wrong `--sense` | 73% | only the general one about a loose block |
+| umbilicus 200 or 500 voxels off | 94% | |
 
-One window, one run each. Take it as a guide, not as a promise.
+**Missing wraps depend on where they are.** The README of 0.2.0 said that 1 to 4 missing wraps leave 93 to 95% right. That was one place. We then took out 3 or 4 wraps at 22 other places in four windows: between 40 and 97% was right, 83% in the middle case. Wherever less than 80% was right wraplink gave a warning, but two places with 83 and 84% came without one. In two places of one hard window 0.2.1 was clearly worse than 0.2.0 (58 to 47% and 54 to 40%); both versions warn there.
+
+One window. Take it as a guide, not as a promise. The middle one of five random orders of the pieces; they differed by a point at most, except for the uncut wraps (41 to 57%).
 
 ## How it works
 
@@ -203,9 +224,10 @@ One window, one run each. Take it as a guide, not as a promise.
 3. Every pair of pieces needs at least 15 such landings in three slices, and 60% of them must agree on one whole number.
 4. Solve all pairs together, one winding per piece, by weighted least absolute deviation. This corrects counts that contradict the rest.
 5. Let every piece vote once more with all its landings, now that its neighbours have a number. This reaches small pieces that had too few landings for step 3.
-6. Write up to three point pairs per hint, placed well inside the part of each piece that Villa's fit works on and away from other pieces.
+6. Compare the counts with the answer, place by place, correct them by what Lasagna counts too much or too little there, and repeat steps 3 to 5, four times. Only counts of one or two sheets take part in the comparison.
+7. Write up to three point pairs per hint, placed well inside the part of each piece that Villa's fit works on and away from other pieces.
 
-Only positions are used. Piece names, wrap numbers and known answers play no part, and a test checks that order and names do not matter.
+Only positions are used. Piece names, wrap numbers and known answers play no part. The order of the pieces can decide a tie, which matters only where the links leave the answer open.
 
 ## Built on
 

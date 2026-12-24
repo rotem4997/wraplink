@@ -250,5 +250,80 @@
     "near_whole": 0.745
    }
   }
+ },
+ "PHerc0139 development window 1 (w036-w049), pieces cut to 4.6 mm, commit aa72e98": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.162,
+    "own_sheet": 0.14,
+    "step": 0.978
+   },
+   "seed 12": {
+    "absolute": 0.172,
+    "own_sheet": 0.145,
+    "step": 1.012
+   }
+  },
+  "with hints, --as-counted (0.2.0)": {
+   "seed 11": {
+    "absolute": 0.671,
+    "own_sheet": 0.692,
+    "step": 1.048
+   },
+   "seed 12": {
+    "absolute": 0.674,
+    "own_sheet": 0.694,
+    "step": 1.039
+   }
+  },
+  "with hints, 0.2.1": {
+   "seed 11": {
+    "absolute": 0.731,
+    "own_sheet": 0.751,
+    "step": 1.026
+   },
+   "seed 12": {
+    "absolute": 0.713,
+    "own_sheet": 0.731,
+    "step": 1.027
+   }
+  }
+ },
+ "Before the last rule change of 0.2.1 (commit 3b58c21), Villa's last step on": {
+  "w023-w033 z 15340-18060": {
+   "seed 12": {
+    "absolute": 0.925,
+    "own_sheet": 0.926,
+    "step": 1.014
+   }
+  },
+  "w036-w049 z 10800-13520": {
+   "seed 11": {
+    "absolute": 0.813,
+    "own_sheet": 0.825,
+    "step": 1.023
+   }
+  }
+ },
+ "PHerc1667-w028-w033, 0.2.1": {
+  "12576-15296": {
+   "with hints, 0.2.0": {
+    "seed 11": {
+     "absolute": 0.534
+    }
+   },
+   "with hints, 0.2.1": {
+    "seed 11": {
+     "absolute": 0.525
+    }
+   }
+  },
+  "28072-30792": {
+   "with hints, 0.2.1": {
+    "seed 11": {
+     "absolute": 0.419
+    }
+   }
+  }
  }
 }

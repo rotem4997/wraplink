@@ -53,7 +53,7 @@ Villa ends a fit by pulling the sheets onto whole windings (`loss_start_patch_dt
 | step off | 80%, 15% | 92%, 6% |
 | on, hints as in 0.1.0, Villa's settings | 43%, 30% | 86%, 49% |
 | on, same hints, `loss_weight_unattached_pcl_dt` 0 | 80%, 50% | 92%, 70% |
-| on, hints of 0.2, Villa's settings | DEV1 | 92%, 76% |
+| on, hints of 0.2, Villa's settings | 80%, 50% | 92%, 76% |
 
 The second and third row continue a finished fit by 200 steps, the last row is a whole fit. Seed 12 on w023 to w033 gave 92%, 75% as well.
 
@@ -61,14 +61,45 @@ This took two attempts. First only points on rims and islands were left out. Tha
 
 On w043 to w049, 15468 to 18188 (seed 11, whole fits, hints as in 0.1.0): 90% without the step, 48% with it at Villa's settings, 89% with `loss_weight_unattached_pcl_dt` 0. There the points inside the pieces came to lie within 0.15 of a whole winding for 69% (7% before). Outside the pieces it stayed at 32 to 34%, which is chance.
 
+## Correcting the counts
+
+Version 0.2.1 compares every count with what the solved numbers say, in cells of winding, angle and height, and divides by the smoothed ratio. It starts from the counts as they are, or from one scale for the whole window when the links then contradict each other at least a tenth less. It uses no known answer. We tried these rules on known windows before settling: one scale forced; one scale used only from 1.1 up; the local correction started from 1; the local correction started from the one scale. One scale for all is not safe: at z 23200 it dropped the share right from 91 to 51%.
+
+**The clean test.** Rules and code were fixed, then PHerc0139 w056 to w059 were fetched, cut and scored once, in two height ranges, one winding per piece without a fit:
+
+| full-size z | pieces | 0.2.0 | corrected |
+|---|---|---|---|
+| 4400 to 10700 | 128 | 75.4% | 76.1% |
+| 15000 to 29000 | 194 | 91.2% | 91.5% |
+
+The rules were kept in our own files. AndreasHad's key is less sure from winding 59 on; without w059 the numbers are 79.1 to 79.7% and 92.0 to 92.4% (looked at afterwards).
+
+**One rule changed after it.** With four wraps missing, that code fell from 93 to 64% without a warning: long counts across the gap were numbered one off, and pulled the scale until it seemed right. Now only counts of one or two sheets set the scale (three was tried and was not enough). That gives 95% there, with the warnings. The numbers in the README are from the code after this change.
+
+**In the fit.** Hints of 0.2.0 and with the correction, right sheet and right spacing, settings of fit_config.py:
+
+| window | seed | without hints | 0.2.0 | corrected |
+|---|---|---|---|---|
+| w023 to w033, 15340 to 18060 | 12 | 52% | 92.2% | 92.5% |
+| w036 to w049, 10800 to 13520 | 11 | 47% | 80.1% | 81.3% |
+| PHerc1667 w028 to w033, 12576 to 15296 | 11 | 31.5% | 53.4% | 52.5% |
+| w036 to w049, 10800 to 13520, pieces cut to 4.6 mm | 11 | 16.2% | 67.1% | 73.1% |
+| the same, small pieces | 12 | 17.2% | 67.4% | 71.3% |
+
+The first two rows used Villa's last step at its own settings, and hints from before the change above. For the small pieces every piece was cut into tiles of 24 by 24 vertices, 671 in all. That test and its bar (3 points) were written down before the fits, but the window is a development window. In that window the fit without hints and with whole pieces reaches 47%.
+
+**The loose block.** The warning moves the block of pieces that costs least by one winding (a minimum cut) and asks how much the links object. The threshold was set after seeing the values in eight known windows. In two of them the warning comes although 91 and 99.6% is right.
+
 ## The two PHerc1667 windows
 
-| full-size z | fit without hints | with hints | winding per piece, no fit | the same, final 0.2 |
-|---|---|---|---|---|
-| 12576 to 15296 | 32% | 53% | 90% | 99% |
-| 28072 to 30792 | 18% | 40% | 41% | 44% |
+| full-size z | fit without hints | with hints | with hints of 0.2.1 | winding per piece, no fit | the same, 0.2.0 | the same, 0.2.1 |
+|---|---|---|---|---|---|---|
+| 12576 to 15296 | 32% | 53% | 52% | 90% | 96% | 100% |
+| 28072 to 30792 | 18% | 40% | 42% | 41% | 43% | 43% |
 
-The fit is scored on the whole published wraps, the winding per piece only on the pieces, and OneSheet cut away much of this scroll. In the upper window most wraps end up split between two neighbouring numbers.
+The last two columns are the middle of 12 random orders of the pieces. Ties can fall either way, and the order decides. The table of 0.2.0 had 99 and 44% from one order; in the lower window 0.2.0 gives 96 to 99%. In the upper window 0.2.1 gave 40 to 43% in nine orders and 56% in three. The fit there used hints from one of those three, so its 42% is on the lucky side.
+
+The fit is scored on the whole published wraps, the winding per piece only on the pieces, and OneSheet cut away much of this scroll. In the upper window most wraps end up split between two neighbouring numbers. The normals fit there. All six wraps change number together, by one, at about the same height, so this is one seam and not many errors. 0.2.1 warns about it.
 
 ## Is the answer leaking into the hints?
 
