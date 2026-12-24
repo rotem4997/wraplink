@@ -1,0 +1,254 @@
+{
+ "PHerc0139-w050-w055": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.589,
+    "own_sheet": 0.884,
+    "sheet": 0.933,
+    "step": 0.66
+   },
+   "seed 12": {
+    "absolute": 0.609,
+    "own_sheet": 0.885,
+    "sheet": 0.934,
+    "step": 0.668
+   },
+   "seed 13": {
+    "absolute": 0.602,
+    "own_sheet": 0.884,
+    "sheet": 0.927,
+    "step": 0.672
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.927,
+    "own_sheet": 0.929,
+    "sheet": 0.923,
+    "step": 0.975
+   },
+   "seed 12": {
+    "absolute": 0.927,
+    "own_sheet": 0.929,
+    "sheet": 0.922,
+    "step": 0.974
+   },
+   "seed 13": {
+    "absolute": 0.928,
+    "own_sheet": 0.93,
+    "sheet": 0.924,
+    "step": 0.973
+   }
+  }
+ },
+ "PHerc1667-w028-w033": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.456,
+    "own_sheet": 0.45,
+    "sheet": 0.447,
+    "step": 1.11
+   },
+   "seed 12": {
+    "absolute": 0.451,
+    "own_sheet": 0.436,
+    "sheet": 0.444,
+    "step": 1.106
+   },
+   "seed 13": {
+    "absolute": 0.462,
+    "own_sheet": 0.447,
+    "sheet": 0.447,
+    "step": 1.118
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.715,
+    "own_sheet": 0.798,
+    "sheet": 0.699,
+    "step": 1.136
+   },
+   "seed 12": {
+    "absolute": 0.716,
+    "own_sheet": 0.799,
+    "sheet": 0.699,
+    "step": 1.136
+   },
+   "seed 13": {
+    "absolute": 0.716,
+    "own_sheet": 0.798,
+    "sheet": 0.7,
+    "step": 1.132
+   }
+  }
+ },
+ "PHerc0139 development window 1": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.225,
+    "own_sheet": 0.237,
+    "sheet": 0.345,
+    "step": 1.15
+   },
+   "seed 12": {
+    "absolute": 0.242,
+    "own_sheet": 0.228,
+    "sheet": 0.352,
+    "step": 1.13
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.683,
+    "own_sheet": 0.67,
+    "sheet": 0.662,
+    "step": 1.037
+   },
+   "seed 12": {
+    "absolute": 0.68,
+    "own_sheet": 0.673,
+    "sheet": 0.66,
+    "step": 1.028
+   }
+  }
+ },
+ "PHerc0139 development window 2": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.502,
+    "own_sheet": 0.561,
+    "sheet": 0.657,
+    "step": 0.901
+   },
+   "seed 12": {
+    "absolute": 0.493,
+    "own_sheet": 0.559,
+    "sheet": 0.62,
+    "step": 0.922
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.895,
+    "own_sheet": 0.907,
+    "sheet": 0.882,
+    "step": 1.011
+   },
+   "seed 12": {
+    "absolute": 0.897,
+    "own_sheet": 0.91,
+    "sheet": 0.883,
+    "step": 1.009
+   }
+  }
+ },
+ "PHerc0139 development window 3": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.312,
+    "own_sheet": 0.426,
+    "sheet": 0.592,
+    "step": 0.545
+   },
+   "seed 12": {
+    "absolute": 0.318,
+    "own_sheet": 0.451,
+    "sheet": 0.604,
+    "step": 0.561
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.69,
+    "own_sheet": 0.657,
+    "sheet": 0.703,
+    "step": 0.952
+   },
+   "seed 12": {
+    "absolute": 0.688,
+    "own_sheet": 0.649,
+    "sheet": 0.699,
+    "step": 0.966
+   }
+  }
+ },
+ "PHerc0139-w023-w033, version 0.2 (commit b5e572d)": {
+  "without hints": {
+   "seed 11": {
+    "absolute": 0.515,
+    "own_sheet": 0.902,
+    "step": 0.802
+   },
+   "seed 12": {
+    "absolute": 0.52,
+    "own_sheet": 0.901,
+    "step": 0.805
+   },
+   "seed 13": {
+    "absolute": 0.489,
+    "own_sheet": 0.896,
+    "step": 0.786
+   }
+  },
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.92,
+    "own_sheet": 0.921,
+    "step": 1.014
+   },
+   "seed 12": {
+    "absolute": 0.921,
+    "own_sheet": 0.921,
+    "step": 1.014
+   },
+   "seed 13": {
+    "absolute": 0.922,
+    "own_sheet": 0.923,
+    "step": 1.015
+   }
+  }
+ },
+ "PHerc1667-w028-w033, version 0.2 (commit b5e572d), other heights": {
+  "12576-15296": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.315
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.533
+    }
+   }
+  },
+  "28072-30792": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.179
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.398
+    }
+   }
+  }
+ },
+ "PHerc0139-w023-w033, final version 0.2, Villa's last step on at its own settings": {
+  "with hints": {
+   "seed 11": {
+    "absolute": 0.924,
+    "own_sheet": 0.924,
+    "step": 1.017,
+    "near_whole": 0.76
+   },
+   "seed 12": {
+    "absolute": 0.922,
+    "own_sheet": 0.923,
+    "step": 1.015,
+    "near_whole": 0.745
+   }
+  }
+ }
+}
