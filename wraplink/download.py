@@ -10,12 +10,12 @@ import requests
 BUCKET = "https://vesuvius-challenge-open-data.s3.amazonaws.com/"
 
 
-def listing(session, prefix, folders=False):
-    """Keys below a prefix, or only its direct sub-folders."""
+def listing(session, prefix, folders=False, flat=False):
+    """Keys below a prefix, only its direct sub-folders, or (flat) only the files right in it."""
     out, token = [], None
     while True:
         query = {"list-type": "2", "prefix": prefix}
-        if folders:
+        if folders or flat:
             query["delimiter"] = "/"
         if token:
             query["continuation-token"] = token
@@ -38,48 +38,69 @@ def lasagna(scroll, z0, z1, dest, volume=None, workers=32):
     )
     base = f"{scroll}/representations/predictions/lasagna/"
     runs = [p for p in listing(session, base, True) if not volume or f"/{volume}" in p]
-    if not runs:
-        raise SystemExit(f"no public Lasagna prediction for {scroll} {volume or ''}")
-    if len(runs) > 1:
-        names = ", ".join(p.split("/")[-2] for p in runs)
-        raise SystemExit(f"several predictions, choose one with --volume: {names}")
-    run, dest = runs[0], Path(dest)
+    manifests = {}
+    for p in runs:  # some folders are published without a manifest; they cannot be used
+        found = [k for k in listing(session, p, flat=True) if k.endswith(".lasagna.json")]
+        if len(found) == 1:
+            manifests[p] = found[0]
+    if not manifests:
+        raise ValueError(f"no usable public Lasagna prediction for {scroll} {volume or ''}")
+    if len(manifests) > 1:
+        names = ", ".join(p.split("/")[-2] for p in manifests)
+        raise ValueError(f"several predictions, choose one with --volume: {names}")
+    run, top = next(iter(manifests.items()))
+    dest = Path(dest)
 
-    def fetch(key):
+    def fetch(key, needed=True):
         file = dest / key[len(run) :]
         if file.exists():
             return
         r = session.get(BUCKET + key, timeout=60)
+        if r.status_code == 404 and not needed:
+            return
         r.raise_for_status()
         file.parent.mkdir(parents=True, exist_ok=True)
         part = file.with_name(file.name + ".part")
         part.write_bytes(r.content)
         part.rename(file)
 
-    r = session.get(
-        BUCKET, params={"list-type": "2", "delimiter": "/", "prefix": run}, timeout=60
-    )
-    r.raise_for_status()
-    top = [k for k in re.findall("<Key>([^<]*)", r.text) if k.endswith(".lasagna.json")]
-    if len(top) != 1:
-        raise SystemExit(f"no manifest in {run}")
-    fetch(top[0])
-    manifest = dest / top[0][len(run) :]
+    fetch(top)
+    manifest = dest / top[len(run) :]
     meta = json.loads(manifest.read_text())
-    keys, rows = [], []
+    record = meta.get("provenance")
+    if isinstance(record, str) and record and record == Path(record).name:
+        fetch(run + record)  # Villa's fitter refuses the manifest without it
+    keys, rows = [], {}
     for c in ("nx", "ny", "grad_mag"):
-        group = meta["groups"][c]
+        group = meta["groups"].get(c)
+        if not group:
+            raise ValueError(f"the prediction {run} has no {c}, which wraplink needs")
         store = group["zarr"].split("/")[0]
-        keys += [f"{run}{store}/{f}" for f in (".zattrs", ".zgroup")]
-        keys += [f"{run}{group['zarr']}/{f}" for f in (".zarray", ".zattrs")]
-        chunk = 32 * 2 ** group["scaledown"] * meta.get("source_to_base", 1.0)
-        rows += [
-            f"{run}{group['zarr']}/{i}/"
-            for i in range(int(z0 // chunk), int(z1 // chunk) + 1)
-        ]
+        # descriptions of the store, which not every prediction has
+        for extra in (f"{store}/.zattrs", f"{store}/.zgroup", f"{group['zarr']}/.zattrs"):
+            fetch(run + extra, needed=False)
+        array = f"{group['zarr']}/.zarray"
+        fetch(run + array)
+        info = json.loads((dest / array).read_text())
+        voxel = 2 ** group["scaledown"] * meta.get("source_to_base", 1.0)
+        thick = info["chunks"][0] * voxel  # full-size height of one layer of chunks
+        high = info["shape"][0] * voxel
+        if z0 >= high or z1 <= 0:
+            raise ValueError(f"{scroll} is {high:.0f} full-size voxels high; asked: {z0:.0f} to {z1:.0f}")
+        last = int((min(z1, high) - 1) // thick)
+        for i in range(int(max(z0, 0) // thick), last + 1):
+            rows[f"{run}{group['zarr']}/{i}/"] = c
     with ThreadPoolExecutor(workers) as pool:
-        for found in pool.map(lambda p: listing(session, p), rows):
+        some = dict.fromkeys(("nx", "ny", "grad_mag"), 0)
+        for (row, c), found in zip(rows.items(), pool.map(lambda p: listing(session, p), rows)):
             keys += found
+            some[c] += len(found)
+        empty = [c for c, n in some.items() if not n]
+        if empty:
+            raise ValueError(
+                f"the public prediction holds no {', '.join(empty)} data between z {z0:.0f} and "
+                f"{z1:.0f}; nothing usable was downloaded"
+            )
         for n, _ in enumerate(pool.map(fetch, keys), 1):
             if n % 2000 == 0:
                 print(f"{n} of {len(keys)} files", flush=True)

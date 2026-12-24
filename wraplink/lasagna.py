@@ -24,6 +24,7 @@ class Lasagna:
         if len(steps) != 1:
             raise ValueError("nx, ny and grad_mag must share one resolution")
         self.voxel = steps.pop()  # full-size voxels per Lasagna voxel
+        self.full = self.voxel  # stays so when hints.py works in another unit
         # stored grad_mag byte -> sheets per Lasagna voxel
         self.density = (
             meta["grad_mag_factor"] / meta["grad_mag_encode_scale"] * self.voxel
@@ -48,7 +49,7 @@ class Lasagna:
         row = self.path[channel] / str(z // cz)
         if not row.is_dir():
             raise FileNotFoundError(
-                f"no Lasagna data at full-size z {int(z * self.voxel)} ({row}); "
+                f"no Lasagna data at full-size z {int(z * self.full)} ({row}); "
                 "run `wraplink download` for that range"
             )
         for file in row.glob("*/*"):

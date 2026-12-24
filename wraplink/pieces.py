@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-SPACING = 80  # full-size voxels between vertices; the method was tested at this spacing
+SPACING = 80  # between vertices, voxels of a 2.4 micron scan; the method was tested at this spacing
 
 
 def find(sources):
@@ -41,14 +41,17 @@ def load(folder, scale=1.0):
     return xyz * scale
 
 
-def load_all(sources, scale=1.0, z=None):
-    """Names and vertex grids of the pieces that reach into z = (low, high), thinned to about SPACING."""
+def load_all(sources, scale=1.0, z=None, unit=1.0):
+    """Names and vertex grids of the pieces that reach into z = (low, high), thinned to about SPACING.
+
+    `unit` is how many full-size voxels the coordinates and z count as one, for coarse scans.
+    """
     names, grids = [], []
     folders = find(sources)
     if not folders:
         raise ValueError("no tifxyz pieces found")
     for folder in folders:
-        xyz = load(folder, scale)
+        xyz = load(folder, scale / unit)
         h = xyz[..., 2]
         if not np.isfinite(h).any():
             continue
@@ -57,8 +60,8 @@ def load_all(sources, scale=1.0, z=None):
         gap = spacing(xyz)
         if gap > 1.5 * SPACING:
             raise ValueError(
-                f"{folder}: vertices are {gap:.0f} full-size voxels apart, expected about "
-                f"{SPACING} or less; check --piece-scale"
+                f"{folder}: vertices are {gap * unit:.0f} full-size voxels apart, expected about "
+                f"{SPACING * unit:.0f} or less; check --piece-scale"
             )
         step = max(1, round(SPACING / gap)) if gap > 0 else 1
         names.append(str(folder))

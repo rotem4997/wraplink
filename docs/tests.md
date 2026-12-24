@@ -24,11 +24,51 @@ The rules for each test were written down before any fit there:
 
 - PHerc0139: the next six wraps outward of the ones used for development, w050 to w055, and the 680 slices at the middle of the height that all six share. The window turned out to be an easy one, with large pieces and only 22 cuts.
 - PHerc1667: the first six consecutive wraps that OneSheet accepts, w028 to w033, and again the middle 680 slices. OneSheet refused w035 to w041 because the normals did not fit them.
+- PHerc0139, version 0.2: w023 to w033, the eleven published wraps inward of the ones used before that had not been touched, and the middle 680 slices of the height they share. Rules and code (commit b5e572d) were fixed before.
+- PHerc1667, version 0.2, same commit: w028 to w033 at one quarter and three quarters of the height they share (full-size z 12576 to 15296 and 28072 to 30792), seed 11 only.
 - Seeds 11, 12 and 13, the settings in [fit_config.py](../examples/fit_config.py), and every threshold.
 
 The rules were kept in our own files, not published in advance.
 
 PHerc1667 has no published umbilicus, so it was computed from the normals. The same method gives points 17 to 97 level-2 voxels from the published umbilicus of PHerc0139.
+
+The code changed once more after the w023 to w033 test: the second vote of every piece, no hint points on rims or where pieces touch, a faster solver with the same answers, and the warnings. These were developed on w036 to w049 and looked at on w023 to w033, so the final 0.2 as a whole has had no clean test. What changed in numbers, one winding per piece without a fit, share right:
+
+| window, full-size z | one vote | with the second vote |
+|---|---|---|
+| w036 to w049, 10800 to 13520 | 90.4% | 91.5% |
+| w036 to w049, 15500 to 18220 | 95.3% | 96.6% |
+| w036 to w049, 23200 to 25920 | 85.7% | 88.3% |
+| w036 to w049, whole height 9200 to 28200 | 93.4% | 94.2% |
+| w023 to w033, 15340 to 18060 | 95.1% | 95.5% |
+| w023 to w033, whole height 4300 to 29100 | 92.0% | 92.5% |
+| PHerc1667 w028 to w033, whole height 6200 to 37100 | 82.9% | 83.3% |
+
+## Villa's last step
+
+Villa ends a fit by pulling the sheets onto whole windings (`loss_start_patch_dt`). The tests in the README's first two tables were run without it. With it on for the last 200 steps, share right and share of points within 0.15 of a whole winding (chance is 30%), one run each:
+
+| fit | w036 to w049, seed 11 | w023 to w033, seed 11 |
+|---|---|---|
+| step off | 80%, 15% | 92%, 6% |
+| on, hints as in 0.1.0, Villa's settings | 43%, 30% | 86%, 49% |
+| on, same hints, `loss_weight_unattached_pcl_dt` 0 | 80%, 50% | 92%, 70% |
+| on, hints of 0.2, Villa's settings | DEV1 | 92%, 76% |
+
+The second and third row continue a finished fit by 200 steps, the last row is a whole fit. Seed 12 on w023 to w033 gave 92%, 75% as well.
+
+This took two attempts. First only points on rims and islands were left out. That was enough on w036 to w049, but on w023 to w033 with seed 12 the fit fell to 53%: 94 of 3,231 pairs were still loose. They lay where two pieces touch, and there Villa, which ties points to pieces by position, had taken the other piece. Now points keep 24 full-size voxels away from any other piece, measured across the sheet. On both windows Villa's own code then counts no loose pair.
+
+On w043 to w049, 15468 to 18188 (seed 11, whole fits, hints as in 0.1.0): 90% without the step, 48% with it at Villa's settings, 89% with `loss_weight_unattached_pcl_dt` 0. There the points inside the pieces came to lie within 0.15 of a whole winding for 69% (7% before). Outside the pieces it stayed at 32 to 34%, which is chance.
+
+## The two PHerc1667 windows
+
+| full-size z | fit without hints | with hints | winding per piece, no fit | the same, final 0.2 |
+|---|---|---|---|---|
+| 12576 to 15296 | 32% | 53% | 90% | 99% |
+| 28072 to 30792 | 18% | 40% | 41% | 44% |
+
+The fit is scored on the whole published wraps, the winding per piece only on the pieces, and OneSheet cut away much of this scroll. In the upper window most wraps end up split between two neighbouring numbers.
 
 ## Is the answer leaking into the hints?
 

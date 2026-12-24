@@ -2,13 +2,16 @@
 
 import csv
 import json
+import shutil
+import time
+from types import SimpleNamespace
 
 import numcodecs
 import numpy as np
 import pytest
 import tifffile
 
-from wraplink import centre, hints, pieces
+from wraplink import centre, download, hints, pieces
 from wraplink.cli import main
 from wraplink.lasagna import Lasagna
 
@@ -23,7 +26,7 @@ def radius(sheet, turn):
     return PITCH * (sheet + turn)
 
 
-def write_lasagna(root):
+def write_lasagna(root, thick=32, coarse=1):
     size, high = 256, Z[1] // V
     y, x = np.mgrid[:size, :size] + 0.5
     dx, dy = x - CX, y - CY
@@ -36,17 +39,17 @@ def write_lasagna(root):
     fields = {
         "nx": np.where(paper, np.round(128 + 127 * nx / size_n), 0),
         "ny": np.where(paper, np.round(128 + 127 * ny / size_n), 0),
-        "grad_mag": np.where(paper, np.round(1000 / PITCH / V / 0.25), 0),
+        "grad_mag": np.where(paper, np.round(1000 / PITCH / V / 0.25 * coarse), 0),
     }
     codec = numcodecs.Blosc()
     groups = {}
     for c, field in fields.items():
-        groups[c] = {"zarr": f"{c}.zarr/4", "scaledown": 4, "channels": [c]}
+        groups[c] = {"zarr": f"{c}.zarr/4", "scaledown": 4 - int(np.log2(coarse)), "channels": [c]}
         store = root / f"{c}.zarr/4"
         store.mkdir(parents=True)
         info = {
             "shape": [high, size, size],
-            "chunks": [32, 32, 32],
+            "chunks": [thick, 32, 32],
             "dtype": "|u1",
             "order": "C",
             "compressor": codec.get_config(),
@@ -57,8 +60,8 @@ def write_lasagna(root):
                 part = field[i : i + 32, j : j + 32].astype(np.uint8)
                 if not part.any():
                     continue  # absent chunks hold no prediction, as in the public data
-                raw = codec.encode(np.repeat(part[None], 32, 0).copy())
-                for k in range(high // 32):
+                raw = codec.encode(np.repeat(part[None], thick, 0).copy())
+                for k in range(high // thick):
                     file = store / f"{k}/{i // 32}/{j // 32}"
                     file.parent.mkdir(parents=True, exist_ok=True)
                     file.write_bytes(raw)
@@ -271,3 +274,240 @@ def test_centre(scroll):
 def test_missing_heights_are_named(scroll):
     with pytest.raises(FileNotFoundError, match="wraplink download"):
         Lasagna(scroll[1]).slab("nx", 9999)
+
+
+def test_numbers_without_a_fit(scroll):
+    """The table gives every piece its winding, up to one shift for the whole group."""
+    root, _ = scroll
+    run(*scroll, "pieces", "--numbers", str(root / "numbers.csv"))
+    rows = list(csv.DictReader((root / "numbers.csv").open()))
+    assert len(rows) == len(PIECES)
+    off = []
+    for row in rows:
+        sheet, first, last = PIECES[row["piece"].replace("\\", "/").split("/")[-1]]
+        assert float(row["to"]) - float(row["from"]) == pytest.approx(last - first, abs=0.05)
+        off.append(float(row["middle"]) - sheet - (first + last) / 2)
+    assert np.ptp(off) < 0.05
+    assert {row["group"] for row in rows} == {"0"}
+
+
+def test_a_short_way_outweighs_a_long_one():
+    row = np.arange(1)
+    pair = lambda a, b, w, t: hints.Pair(a, b, w, 0.8, 100, row, row, t)
+    pairs = [pair(0, 1, 1, 0.05), pair(0, 1, 2, 0.4)]
+    assert hints.solve(pairs, [(0.0, None)] * 2) == [1, 1]
+
+
+def test_pieces_that_do_not_follow_the_normals(scroll, tmp_path, capsys):
+    """A piece across the sheets is named; when nothing fits, there are no hints."""
+    root, manifest = scroll
+    across = tmp_path / "across"
+    across.mkdir()
+    r, z = np.meshgrid(np.arange(40, 100, 5.0), np.arange(1, Z[1], 80.0))
+    for a, v in zip("xyz", ((CX + r) * V, np.full_like(r, CY * V + 1), z)):
+        tifffile.imwrite(across / f"{a}.tif", v.astype("f4"))
+    rest = ["--lasagna", str(manifest), "--umbilicus", str(root / "umb.json")]
+    rest += ["--sense", "CW", "--z", str(Z[0]), str(Z[1]), "--workers", "1"]
+    rest += ["--out", str(tmp_path / "h.json")]
+    main(["hints", str(root / "pieces"), str(across), *rest])
+    said = capsys.readouterr().out
+    assert "WARNING" in said and "across" in said.split("WARNING")[1]
+    with pytest.raises(SystemExit, match="do not fit"):
+        main(["hints", str(across), *rest])
+    main(["hints", str(root / "pieces"), *rest])
+    assert "WARNING: the Lasagna" not in capsys.readouterr().out
+
+
+def test_pieces_that_jump_between_sheets(scroll, tmp_path, capsys):
+    root, manifest = scroll
+    (tmp_path / "umb.json").write_text((root / "umb.json").read_text())
+    for n in range(4):
+        halves = []
+        for k in range(4):  # four strips, every second one on the next sheet
+            first = 0.1 + 0.1 * k
+            write_piece(tmp_path / f"part{n}{k}", 12 + 2 * n + k % 2, first, first + 0.1)
+            strip = [tifffile.imread(tmp_path / f"part{n}{k}/{a}.tif") for a in "xyz"]
+            halves.append(np.stack(strip))
+        folder = tmp_path / "pieces" / str(n)
+        folder.mkdir(parents=True)
+        for a, grid in zip("xyz", np.concatenate(halves, 2)):
+            tifffile.imwrite(folder / f"{a}.tif", grid)
+    run(tmp_path, manifest)
+    assert "jump between sheets" in capsys.readouterr().out
+
+
+def test_many_sheets_missing(scroll, tmp_path, capsys):
+    root, manifest = scroll
+    (tmp_path / "umb.json").write_text((root / "umb.json").read_text())
+    for name, sheet in {"a": 12, "b": 13, "c": 17, "d": 18}.items():
+        write_piece(tmp_path / "pieces" / name, sheet, 0.1, 0.4)
+    run(tmp_path, manifest)
+    assert "sheets apart" in capsys.readouterr().out
+
+
+def test_nothing_to_warn_about(scroll, tmp_path, capsys):
+    root, manifest = scroll
+    (tmp_path / "umb.json").write_text((root / "umb.json").read_text())
+    for sheet in range(12, 17):
+        write_piece(tmp_path / "pieces" / str(sheet), sheet, 0.1, 0.4)
+    run(tmp_path, manifest)
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_second_vote_repairs_a_wrong_number(scroll):
+    """One piece starts a winding off and one without a number; both end up right."""
+    root, manifest = scroll
+    _, grids = pieces.load_all([root / "pieces"], 1.0, Z)
+    centres = pieces.umbilicus(root / "umb.json")
+    found = hints.landings(Lasagna(manifest), grids, centres, *Z)
+    pairs = hints.vote(found)
+    angles = hints.unwrapped(grids, centres)
+    right = hints.number(pairs, hints.crossings(found, pairs, angles), "CW")
+    wrong = dict(right)
+    wrong[2] = (right[2][0] + 1, *right[2][1:])
+    del wrong[4]
+    fixed = hints.recheck(found, angles, wrong, "CW")
+    step = {i: fixed[i][0] - right[i][0] for i in right}
+    assert len(set(step.values())) == 1
+
+
+def test_points_stay_where_the_fit_looks():
+    """Not on the rim, not on an island, not in a strip too thin to have an inside."""
+    y, x = np.mgrid[:12, :30] * 100.0
+    piece = np.stack([x, np.zeros_like(x), y], -1)
+    piece[:, 20] = np.nan  # an island of nine columns on the right
+    rc, _ = hints.interior(piece, -1000, 5000)
+    assert rc[:, 0].min() >= 2 and rc[:, 0].max() <= 9
+    assert rc[:, 1].min() >= 2 and rc[:, 1].max() <= 17
+    assert hints.interior(piece[:3], -1000, 5000) is None
+
+
+def test_no_point_where_two_pieces_touch():
+    """Villa may tie such a point to the other piece, so it has to stay away from there."""
+    y, x = np.mgrid[:30, :30] * 80.0
+    flat = np.stack([x, np.zeros_like(x), y], -1)
+    crossing = np.stack([x, (x - 1200) / 4, y], -1)  # cuts through the first at x = 1200
+    above = np.stack([x, np.full_like(x, 150.0), y], -1)  # the next sheet, does not touch
+    a, b, c = hints.crowded([flat, crossing, above])
+    assert a[:, 15].all() and b[:, 15].all()
+    assert not a[:, :13].any() and not a[:, 18:].any()
+    assert not c[:, :13].any() and not c[:, 26:].any()
+    assert not hints.crowded([flat, above])[0].any()
+    rc, _ = hints.interior(flat, -1000, 5000, a)
+    assert not a[rc[:, 0], rc[:, 1]].any()
+
+
+def test_tens_of_thousands_of_pairs():
+    """A whole scroll of pieces: every number right although one count in ten is off, in seconds."""
+    rng = np.random.default_rng(1)
+    n, m = 4000, 80000
+    a = rng.integers(0, n, m)
+    b = (a + rng.integers(1, 40, m)) % n
+    true = rng.integers(0, 60, n)
+    off = rng.choice([-1, 1], m) * (rng.random(m) < 0.1)
+    row = np.arange(1)
+    pairs = [
+        hints.Pair(int(i), int(j), int(v), 0.8, 100, row, row, 0.1)
+        for i, j, v in zip(a, b, true[b] - true[a] + off)
+    ]
+    start = time.perf_counter()
+    got = hints.number(pairs, [(0.0, None)] * m)
+    assert time.perf_counter() - start < 60
+    step = np.array([got[i][0] for i in range(n)]) - true
+    assert np.ptp(step) == 0
+
+
+class Bucket:
+    """Stands in for the public bucket: lists and serves the files below a folder."""
+
+    def __init__(self, root):
+        self.root = root
+
+    def __call__(self):
+        return self
+
+    def mount(self, *_):
+        pass
+
+    def get(self, url, params=None, timeout=None):
+        if params is None:
+            file = self.root / url[len(download.BUCKET) :]
+            if not file.exists():  # some stores have no .zattrs or .zgroup
+                return SimpleNamespace(status_code=404)
+            return SimpleNamespace(
+                content=file.read_bytes(), status_code=200, raise_for_status=lambda: None
+            )
+        prefix = params["prefix"]
+        keys = [p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file()]
+        keys = sorted(k for k in keys if k.startswith(prefix))
+        folders = []
+        if params.get("delimiter"):
+            rest = [k[len(prefix) :] for k in keys]
+            folders = sorted({prefix + k.split("/")[0] + "/" for k in rest if "/" in k})
+            keys = [k for k, x in zip(keys, rest) if "/" not in x]
+        text = "".join(f"<Key>{k}</Key>" for k in keys)
+        text += "".join(f"<CommonPrefixes><Prefix>{k}</Prefix></CommonPrefixes>" for k in folders)
+        return SimpleNamespace(text=text, raise_for_status=lambda: None)
+
+
+@pytest.fixture(params=[32, 64])
+def bucket(request, tmp_path, monkeypatch):
+    """Chunks 32 slices high as in most scrolls, and 64 as in PHercParis4."""
+    base = tmp_path / "bucket/PHercX/representations/predictions/lasagna"
+    (base / "2-scan").mkdir(parents=True)
+    manifest = write_lasagna(base / "2-scan", request.param)
+    meta = json.loads(manifest.read_text()) | {"provenance": "inference.json"}
+    manifest.write_text(json.dumps(meta))  # as in PHercParis4
+    (base / "2-scan/inference.json").write_text("{}")
+    (base / "1-no-manifest").mkdir()  # PHerc0139 has a folder like this
+    (base / "1-no-manifest/notes.txt").write_text("x")
+    monkeypatch.setattr(download.requests, "Session", Bucket(tmp_path / "bucket"))
+    return base / "2-scan", request.param
+
+
+def test_download_gets_the_heights_asked_for(bucket, tmp_path):
+    source, thick = bucket
+    got = Lasagna(download.lasagna("PHercX", 600, 1000, tmp_path / "got"))
+    want = Lasagna(source / "s.lasagna.json")
+    assert (tmp_path / "got/inference.json").exists()  # Villa wants it beside the manifest
+    for k in range(600 // V, -(-1000 // V)):
+        for c in ("nx", "ny", "grad_mag"):
+            assert (got.slab(c, k) == want.slab(c, k)).all()
+    rows = {int(p.name) for p in (tmp_path / "got/nx.zarr/4").iterdir() if p.is_dir()}
+    assert rows == set(range(600 // V // thick, 999 // V // thick + 1))  # and nothing more
+
+
+def test_download_never_comes_back_empty(bucket, tmp_path):
+    source, thick = bucket
+    with pytest.raises(ValueError, match="high; asked"):
+        download.lasagna("PHercX", 5000, 6000, tmp_path / "a")
+    shutil.rmtree(source / "ny.zarr/4/0")
+    with pytest.raises(ValueError, match="holds no ny data"):
+        download.lasagna("PHercX", 0, 100, tmp_path / "b")
+    with pytest.raises(ValueError, match="no usable public Lasagna prediction"):
+        download.lasagna("PHercY", 0, 100, tmp_path / "c")
+
+
+def test_a_coarse_scan_gives_the_same_hints(scroll, tmp_path):
+    """The same scroll scanned at voxels four times as large, where Lasagna's are 4 of them, not 16."""
+    root, manifest = scroll
+    want, rows = run(root, manifest)
+    coarse = tmp_path / "las"
+    coarse.mkdir()
+    small = write_lasagna(coarse, coarse=4)
+    umb = json.loads((root / "umb.json").read_text())
+    points = [{k: p[k] / 4 for k in "xyz"} for p in umb["control_points"]]
+    (tmp_path / "umb.json").write_text(json.dumps({"control_points": points}))
+    out, table = tmp_path / "h.json", tmp_path / "h.csv"
+    main(
+        ["hints", str(root / "pieces"), "--lasagna", str(small), "--sense", "CW"]
+        + ["--umbilicus", str(tmp_path / "umb.json"), "--piece-scale", "0.25", "--workers", "1"]
+        + ["--z", str(Z[0] / 4), str(Z[1] / 4), "--out", str(out), "--pairs", str(table)]
+    )
+    assert list(csv.DictReader(table.open())) == rows
+    got = json.loads(out.read_text())["collections"]
+    for k, one in want["collections"].items():
+        for i, p in one["points"].items():
+            assert np.allclose(np.array(got[k]["points"][i]["p"]) * 4, p["p"])
+            assert got[k]["points"][i]["wind_a"] == p["wind_a"]
+    assert len(got) == len(want["collections"])

@@ -6,7 +6,7 @@ from itertools import combinations
 import numpy as np
 from scipy.optimize import minimize
 
-STEP = 384  # full-size voxels between slices
+STEP = 24  # Lasagna voxels between slices
 
 
 def centre(field, z):
@@ -49,7 +49,7 @@ def centre(field, z):
 
 def line(field, z0, z1, workers=1):
     """A straight centre line through z0 to z1, as an umbilicus JSON object, and the points it was fitted to."""
-    jobs = sorted({int(z / field.voxel) for z in np.arange(z0, z1, STEP)})
+    jobs = sorted({int(z / field.voxel) for z in np.arange(z0, z1, STEP * field.voxel)})
     if len(jobs) < 3:
         raise ValueError("the z range is too short for a centre line")
     if workers > 1:

@@ -15,7 +15,10 @@ print(
             "optimizer_random_seed": seed,
             "optimizer_num_training_steps": 1200,
             "optimizer_learning_rate": 0.0003,
-            "loss_start_patch_dt": 1000000,
+            # The last 200 steps pull the sheets onto whole windings. Points that do not lie on a
+            # piece are left out of that: Villa pulls them one by one, which tore a test fit apart.
+            "loss_start_patch_dt": 1000,
+            "loss_weight_unattached_pcl_dt": 0.0,
             "input_use_winding_inference": False,
             "input_use_outer_shell": False,
             "input_use_fibers": False,
