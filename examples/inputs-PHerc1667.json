@@ -1,0 +1,14 @@
+{
+ "schema_version": 1,
+ "volume_uuid": "20251217075048",
+ "scroll": {
+  "name": "PHerc1667",
+  "voxel_size_um": 2.399,
+  "base_shape_zyx": [37076, 15229, 15229],
+  "z_direction_is_top_to_bottom": true,
+  "left_handed_coordinates": false,
+  "num_windings": 70
+ },
+ "umbilicus": {"path": "umbilicus.json", "coordinate_scale": 1},
+ "lasagna": {"manifest": "lasagna/PHerc1667-20251217075048-lasagna-20260724.lasagna.json"}
+}
