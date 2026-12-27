@@ -271,6 +271,23 @@ def test_centre(scroll):
     assert np.hypot(x / V - CX, y / V - CY) < 2
 
 
+def test_a_margin_moves_no_hint_out_of_the_range(scroll):
+    """Numbered over a taller range, the hints stay right and inside --z."""
+    root, manifest = scroll
+    whole, _ = run(root, manifest)
+    out, rows = run(root, manifest, "pieces", "--z", "400", "700", "--margin", "2400")
+    check(rows)
+    ends = [p["p"][2] for c in out["collections"].values() for p in c["points"].values()]
+    assert ends and 400 <= min(ends) and max(ends) <= 700
+    # the range ends with the pieces, and nothing is left out when --z is all of it
+    assert run(root, manifest, "pieces", "--margin", "2400")[0] == whole
+
+
+def test_a_negative_margin_is_refused(scroll):
+    with pytest.raises(SystemExit):
+        run(*scroll, "pieces", "--margin", "-1")
+
+
 def test_missing_heights_are_named(scroll):
     with pytest.raises(FileNotFoundError, match="wraplink download"):
         Lasagna(scroll[1]).slab("nx", 9999)
@@ -582,3 +599,34 @@ def test_a_block_that_nothing_holds():
     assert abs(hold) < 0.01 and sorted(block) in ([*range(10)], [*range(10, 20)])
     hold, _ = hints.loose_block(firm, [(0.0, None)] * len(firm), numbers, grids)
     assert hold > 0.9
+
+
+def test_a_forgotten_scale_is_named(scroll):
+    """Pieces in coarse voxels, no --piece-scale: they lie at other heights, and the message says which scale fits."""
+    root, manifest = scroll
+    high = root / "high"
+    for folder in sorted((root / "small").iterdir()):
+        out = high / folder.name
+        shutil.copytree(folder, out, dirs_exist_ok=True)
+        z = tifffile.imread(out / "z.tif")
+        tifffile.imwrite(out / "z.tif", np.where(z > 0, z + 1000, z).astype(np.float32))
+    window = (4000.0, 4000.0 + Z[1])
+    with pytest.raises(ValueError, match=r"With --piece-scale 1 .* With --piece-scale 4, \d+ of"):
+        pieces.load_all([high], 1.0, window)
+    names, _ = pieces.load_all([high], 4.0, window)
+    assert len(names) == len(PIECES)
+    # in the unit of a coarse scan the message still speaks of full-size voxels
+    with pytest.raises(ValueError, match="z 4000 to 5024"):
+        pieces.load_all([high], 1.0, tuple(v / 0.25 for v in window), 0.25)
+
+
+def test_no_scale_is_named_when_none_fits(scroll):
+    root, _ = scroll
+    with pytest.raises(ValueError, match="no piece reaches") as e:
+        pieces.load_all([root / "pieces"], 1.0, (900000.0, 901000.0))
+    assert "would reach in" not in str(e.value)
+
+
+def test_the_direction_is_said(scroll, capsys):
+    run(*scroll)
+    assert "direction CW, from --sense" in capsys.readouterr().out

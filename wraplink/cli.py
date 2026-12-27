@@ -31,6 +31,7 @@ def do_umbilicus(a):
 def scroll_inputs(a):
     """Lasagna manifest, umbilicus (z, x, y) and spiral sense, from Villa's inputs.json or one by one."""
     manifest, centre_file, sense, scale = a.lasagna, a.umbilicus, a.sense, 1.0
+    source = "--sense"
     if a.inputs:
         root, given = Path(a.inputs).parent, json.loads(Path(a.inputs).read_text())
         manifest = manifest or root / given["lasagna"]["manifest"]
@@ -39,7 +40,7 @@ def scroll_inputs(a):
             scale = given["umbilicus"].get("coordinate_scale", 1)
         scroll = given["scroll"]
         if not sense:
-            sense = scroll.get("spiral_outward_sense", "").upper()
+            sense, source = scroll.get("spiral_outward_sense", "").upper(), a.inputs
         if not sense and "left_handed_coordinates" in scroll:
             same = (
                 scroll["left_handed_coordinates"]
@@ -48,6 +49,8 @@ def scroll_inputs(a):
             sense = "CW" if same else "ACW"  # Villa's own rule
     if not (manifest and centre_file and sense):
         raise ValueError("give --inputs, or all of --lasagna, --umbilicus and --sense")
+    # nothing in the data tells a wrong direction reliably (docs/tests.md), so at least say it
+    print(f"direction {sense}, from {source}; a wrong one can pass without a warning, so check it")
     return manifest, pieces.umbilicus(centre_file) * scale, sense
 
 
@@ -136,12 +139,18 @@ def do_hints(a):
     field = Lasagna(manifest)
     unit = field.voxel / hints.VOXEL  # full-size voxels in what the lengths in hints.py count as one
     field.voxel, centres, z0, z1 = hints.VOXEL, centres / unit, z0 / unit, z1 / unit
-    names, grids = pieces.load_all(a.pieces, a.piece_scale, (z0, z1), unit)
-    print(f"{len(grids)} pieces in z {a.z[0]:.0f} to {a.z[1]:.0f}", flush=True)
-    check_normals(field, names, grids, (z0, z1))
+    # the pieces are numbered over this range, the hints come only from z0 to z1
+    low, high = z0 - a.margin / unit, z1 + a.margin / unit
+    names, grids = pieces.load_all(a.pieces, a.piece_scale, (low, high), unit)
+    if a.margin:
+        heights = [g[..., 2][np.isfinite(g[..., 2])] for g in grids]
+        low = min(z0, max(low, min(h.min() for h in heights)))
+        high = max(z1, min(high, max(h.max() for h in heights)))
+    print(f"{len(grids)} pieces in z {low * unit:.0f} to {high * unit:.0f}", flush=True)
+    check_normals(field, names, grids, (low, high))
     step = a.slice_step / unit if a.slice_step else hints.SLICE_STEP
     found = hints.landings(
-        field, grids, centres, z0, z1, a.workers, step
+        field, grids, centres, low, high, a.workers, step
     )
     angles = hints.unwrapped(grids, centres)
     if a.as_counted:
@@ -161,6 +170,10 @@ def do_hints(a):
     found, pairs, cross, numbers = got.found, got.pairs, got.cross, got.numbers
     check_answer(names, grids, got, angles, sense)
     windings = hints.solve(pairs, cross, sense, numbers)
+    if a.margin:
+        pairs, cross, windings = hints.within(
+            found, pairs, cross, windings, z0 / field.voxel, z1 / field.voxel
+        )
     points = hints.pick(found, pairs, cross, windings, grids, z0, z1)
     points = [(n, low * unit, high * unit, w) for n, low, high, w in points]
     Path(a.out).write_text(json.dumps(hints.collections(points)))
@@ -260,6 +273,14 @@ def main(argv=None):
         "46 in a 9.4 micron one); take half for pieces under 5 mm, it takes twice as long",
     )
     p.add_argument(
+        "--margin",
+        type=float,
+        default=0.0,
+        help="number the pieces this many full-size voxels further at both ends of --z, and write "
+        "hints only inside --z; 2400 made the numbers depend much less on where the range is cut. "
+        "Lasagna must be downloaded for the longer range (default: 0)",
+    )
+    p.add_argument(
         "--as-counted",
         action="store_true",
         help="take Lasagna's counts as they are, without correcting them place by place, as in 0.2.0",
@@ -276,6 +297,8 @@ def main(argv=None):
     a = cli.parse_args(argv)
     if a.z[0] >= a.z[1]:
         cli.error("--z needs LOW below HIGH")
+    if getattr(a, "margin", 0) < 0:
+        cli.error("--margin can't be negative")
     try:
         a.run(a)
     except (ValueError, FileNotFoundError) as e:

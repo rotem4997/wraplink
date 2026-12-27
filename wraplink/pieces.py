@@ -7,6 +7,7 @@ import numpy as np
 import tifffile
 
 SPACING = 80  # between vertices, voxels of a 2.4 micron scan; the method was tested at this spacing
+USUAL_SCALES = (1, 2, 4, 8, 16)  # full-size voxels per unit of a piece, for the message only
 
 
 def find(sources):
@@ -46,7 +47,7 @@ def load_all(sources, scale=1.0, z=None, unit=1.0):
 
     `unit` is how many full-size voxels the coordinates and z count as one, for coarse scans.
     """
-    names, grids = [], []
+    names, grids, heights = [], [], []
     folders = find(sources)
     if not folders:
         raise ValueError("no tifxyz pieces found")
@@ -55,6 +56,7 @@ def load_all(sources, scale=1.0, z=None, unit=1.0):
         h = xyz[..., 2]
         if not np.isfinite(h).any():
             continue
+        heights.append((np.nanmin(h) * unit, np.nanmax(h) * unit))
         if z and (np.nanmax(h) < z[0] or np.nanmin(h) > z[1]):
             continue
         gap = spacing(xyz)
@@ -67,8 +69,33 @@ def load_all(sources, scale=1.0, z=None, unit=1.0):
         names.append(str(folder))
         grids.append(xyz[::step, ::step])
     if not grids:
-        raise ValueError("no piece reaches into this z range")
+        raise ValueError(none_inside(heights, scale, [v * unit for v in z] if z else None))
     return names, grids
+
+
+def none_inside(heights, scale, z):
+    """What to say when no piece is left: where the pieces are, and the --piece-scale that would fit."""
+    if not heights:
+        return "none of the pieces has any surface"
+    if not z:
+        return "no usable pieces"
+    low, high = np.array(heights).T
+    text = (
+        f"no piece reaches into z {z[0]:.0f} to {z[1]:.0f}. With --piece-scale {scale:g} the pieces "
+        f"lie between z {low.min():.0f} and {high.max():.0f}, in full-size voxels"
+    )
+    inside = {
+        s: np.count_nonzero((high * s / scale >= z[0]) & (low * s / scale <= z[1]))
+        for s in USUAL_SCALES
+        if s != scale
+    }
+    best = max(inside, key=inside.get)
+    if inside[best]:
+        text += (
+            f". With --piece-scale {best}, {inside[best]} of {len(heights)} would reach in: is that the "
+            "size of their voxels? OneSheet's pieces need 4"
+        )
+    return text
 
 
 def umbilicus(path):

@@ -325,5 +325,461 @@
     }
    }
   }
+ },
+ "Villa's full length (30000 steps, last step from 25000), hints of 0.2.1": {
+  "w043-w049 z 23248-25968": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.732,
+     "own_sheet": 0.769,
+     "step": 1.036
+    },
+    "seed 12": {
+     "absolute": 0.837,
+     "own_sheet": 0.833,
+     "step": 0.954
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.87,
+     "own_sheet": 0.874,
+     "step": 0.99
+    },
+    "seed 12": {
+     "absolute": 0.873,
+     "own_sheet": 0.882,
+     "step": 0.997
+    }
+   }
+  },
+  "w036-w049 z 10800-13520": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.414,
+     "own_sheet": 0.502,
+     "step": 0.859
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.811,
+     "own_sheet": 0.818,
+     "step": 1.003
+    }
+   }
+  },
+  "PHercParis4 windings 15-45 z 54240-56960": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.845,
+     "own_sheet": 0.915,
+     "step": 1.015,
+     "absolute before the last step": 0.831
+    },
+    "seed 12": {
+     "absolute": 0.503,
+     "own_sheet": 0.881,
+     "step": 0.997,
+     "absolute before the last step": 0.771
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.962,
+     "own_sheet": 0.98,
+     "step": 1.008,
+     "absolute before the last step": 0.962
+    },
+    "seed 12": {
+     "absolute": 0.962,
+     "own_sheet": 0.98,
+     "step": 1.008,
+     "absolute before the last step": 0.961
+    }
+   }
+  },
+  "PHerc1667 w028-w033 z 20324-23044": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.343,
+     "own_sheet": 0.735,
+     "step": 1.408,
+     "absolute before the last step": 0.387
+    },
+    "seed 12": {
+     "absolute": 0.531,
+     "own_sheet": 0.754,
+     "step": 1.287,
+     "absolute before the last step": 0.487
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.805,
+     "own_sheet": 0.82,
+     "step": 1.084,
+     "absolute before the last step": 0.806
+    },
+    "seed 12": {
+     "absolute": 0.803,
+     "own_sheet": 0.819,
+     "step": 1.085,
+     "absolute before the last step": 0.809
+    }
+   }
+  }
+ },
+ "PHerc0139-w023-w033, inputs of the Scroll Prize team, 1200 steps": {
+  "fibre directions, weight 100": {
+   "seed 11": {
+    "absolute": 0.513,
+    "own_sheet": 0.897,
+    "step": 0.806
+   },
+   "seed 12": {
+    "absolute": 0.513,
+    "own_sheet": 0.896,
+    "step": 0.804
+   },
+   "seed 13": {
+    "absolute": 0.46,
+    "own_sheet": 0.89,
+    "step": 0.767
+   }
+  },
+  "winding_model_9um, Villa's weights": {
+   "seed 11": {
+    "absolute": 0.754,
+    "own_sheet": 0.921,
+    "step": 0.899
+   },
+   "seed 12": {
+    "absolute": 0.744,
+    "own_sheet": 0.921,
+    "step": 0.897
+   },
+   "seed 13": {
+    "absolute": 0.75,
+    "own_sheet": 0.917,
+    "step": 0.897
+   }
+  },
+  "winding_model_9um, spacing weight 60": {
+   "seed 11": {
+    "absolute": 0.933,
+    "own_sheet": 0.931,
+    "step": 0.999
+   },
+   "seed 12": {
+    "absolute": 0.933,
+    "own_sheet": 0.931,
+    "step": 0.999
+   },
+   "seed 13": {
+    "absolute": 0.934,
+    "own_sheet": 0.933,
+    "step": 0.999
+   }
+  },
+  "winding_model_9um, Villa's weights, with hints": {
+   "seed 11": {
+    "absolute": 0.922
+   },
+   "seed 12": {
+    "absolute": 0.922
+   },
+   "seed 13": {
+    "absolute": 0.922
+   }
+  },
+  "winding_model_9um, spacing weight 60, with hints": {
+   "seed 11": {
+    "absolute": 0.926,
+    "own_sheet": 0.927
+   },
+   "seed 12": {
+    "absolute": 0.925,
+    "own_sheet": 0.925
+   },
+   "seed 13": {
+    "absolute": 0.925,
+    "own_sheet": 0.925
+   }
+  }
+ },
+ "Clean test at Villa's full length, hints of 0.2.1": {
+  "PHercParis4 windings 15-45 z 26240-28960": {
+   "without hints": {
+    "seed 11": {
+     "absolute": 0.553,
+     "own_sheet": 0.711,
+     "step": 1.018,
+     "absolute before the last step": 0.535,
+     "absolute near a piece": 0.608,
+     "absolute with no piece near": 0.455
+    },
+    "seed 12": {
+     "absolute": 0.554,
+     "own_sheet": 0.716,
+     "step": 1.018,
+     "absolute before the last step": 0.533,
+     "absolute near a piece": 0.61,
+     "absolute with no piece near": 0.451
+    }
+   },
+   "with hints": {
+    "seed 11": {
+     "absolute": 0.678,
+     "own_sheet": 0.736,
+     "step": 1.094,
+     "absolute before the last step": 0.679,
+     "absolute near a piece": 0.805,
+     "absolute with no piece near": 0.45
+    },
+    "seed 12": {
+     "absolute": 0.678,
+     "own_sheet": 0.739,
+     "step": 1.094,
+     "absolute before the last step": 0.679,
+     "absolute near a piece": 0.805,
+     "absolute with no piece near": 0.451
+    }
+   }
+  }
+ },
+ "One starting distance instead of hints, 1200 steps (model_initial_dr_per_winding)": {
+  "PHerc0139 w023-w033": {
+   "no hints, start 16": {
+    "seed 11": {
+     "absolute": 0.515
+    },
+    "seed 12": {
+     "absolute": 0.52
+    },
+    "seed 13": {
+     "absolute": 0.489
+    }
+   },
+   "no hints, density divided by 1.07": {
+    "seed 11": {
+     "absolute": 0.503
+    },
+    "seed 12": {
+     "absolute": 0.51
+    },
+    "seed 13": {
+     "absolute": 0.475
+    }
+   },
+   "no hints, start 12.8": {
+    "seed 11": {
+     "absolute": 0.921
+    },
+    "seed 12": {
+     "absolute": 0.916
+    },
+    "seed 13": {
+     "absolute": 0.921
+    }
+   }
+  },
+  "PHerc1667 w028-w033, example files": {
+   "no hints, start 16": {
+    "seed 11": {
+     "absolute": 0.561
+    },
+    "seed 12": {
+     "absolute": 0.576
+    },
+    "seed 13": {
+     "absolute": 0.587
+    }
+   },
+   "no hints, start 17.64": {
+    "seed 11": {
+     "absolute": 0.598
+    },
+    "seed 12": {
+     "absolute": 0.589
+    },
+    "seed 13": {
+     "absolute": 0.598
+    }
+   },
+   "no hints, start 20": {
+    "seed 11": {
+     "absolute": 0.589
+    }
+   },
+   "no hints, start 24": {
+    "seed 11": {
+     "absolute": 0.536
+    }
+   },
+   "hints of 0.2.1, start 16": {
+    "seed 11": {
+     "absolute": 0.786
+    },
+    "seed 12": {
+     "absolute": 0.788
+    },
+    "seed 13": {
+     "absolute": 0.794
+    }
+   }
+  },
+  "PHerc0139 w050-w055": {
+   "no hints, start 16": {
+    "seed 11": {
+     "absolute": 0.583
+    },
+    "seed 12": {
+     "absolute": 0.597
+    },
+    "seed 13": {
+     "absolute": 0.597
+    }
+   },
+   "no hints, start 10.67": {
+    "seed 11": {
+     "absolute": 0.433
+    },
+    "seed 12": {
+     "absolute": 0.418
+    },
+    "seed 13": {
+     "absolute": 0.422
+    }
+   },
+   "no hints, start 12.8": {
+    "seed 11": {
+     "absolute": 0.511
+    }
+   },
+   "no hints, start 20": {
+    "seed 11": {
+     "absolute": 0.535
+    }
+   },
+   "no hints, start 24": {
+    "seed 11": {
+     "absolute": 0.42
+    }
+   }
+  }
+ },
+ "sheetwalk, published windings (scrolls-1.0.0), same points, within 10 voxels": {
+  "PHerc0139 w023-w033 z 15340-18060": {
+   "absolute": 0.932
+  },
+  "PHerc0139 w036-w049 z 10800-13520": {
+   "absolute": 0.9
+  },
+  "PHerc0139 w043-w049 z 23248-25968": {
+   "absolute": 0.946
+  },
+  "PHercParis4 windings 15-45 z 54240-56960": {
+   "absolute": 0.984
+  },
+  "PHercParis4 windings 15-45 z 26240-28960": {
+   "absolute": 0.97
+  }
+ },
+ "PHerc1667 w028-w033, full length, no hints, other starting distances": {
+  "start 21.6": {
+   "seed 11": {
+    "absolute": 0.574,
+    "own_sheet": 0.815,
+    "step": 1.213
+   },
+   "seed 12": {
+    "absolute": 0.563,
+    "own_sheet": 0.809,
+    "step": 1.206
+   }
+  },
+  "start 24.4": {
+   "seed 11": {
+    "absolute": 0.535,
+    "own_sheet": 0.781,
+    "step": 1.182
+   },
+   "seed 12": {
+    "absolute": 0.737,
+    "own_sheet": 0.805,
+    "step": 1.132
+   }
+  }
+ },
+ "PHerc0139-w023-w033, newer tools, 1200 steps": {
+  "winding_surface_model_v3": {
+   "seed 11": {
+    "absolute": 0.916,
+    "own_sheet": 0.925,
+    "step": 0.953
+   },
+   "seed 12": {
+    "absolute": 0.92,
+    "own_sheet": 0.927,
+    "step": 0.958
+   },
+   "seed 13": {
+    "absolute": 0.928,
+    "own_sheet": 0.931,
+    "step": 0.973
+   }
+  },
+  "windsync on winding_model_9um": {
+   "seed 11": {
+    "absolute": 0.934,
+    "own_sheet": 0.934,
+    "step": 1.006
+   },
+   "seed 12": {
+    "absolute": 0.935,
+    "own_sheet": 0.935,
+    "step": 1.008
+   },
+   "seed 13": {
+    "absolute": 0.935,
+    "own_sheet": 0.935,
+    "step": 1.007
+   }
+  },
+  "windsync on v3": {
+   "seed 11": {
+    "absolute": 0.931,
+    "own_sheet": 0.93,
+    "step": 1.034
+   },
+   "seed 12": {
+    "absolute": 0.931,
+    "own_sheet": 0.932,
+    "step": 1.033
+   },
+   "seed 13": {
+    "absolute": 0.931,
+    "own_sheet": 0.932,
+    "step": 1.033
+   }
+  },
+  "windsync on v3, Villa's spacing weight": {
+   "seed 11": {
+    "absolute": 0.911,
+    "own_sheet": 0.924,
+    "step": 0.957
+   },
+   "seed 12": {
+    "absolute": 0.911,
+    "own_sheet": 0.923,
+    "step": 0.959
+   },
+   "seed 13": {
+    "absolute": 0.913,
+    "own_sheet": 0.923,
+    "step": 0.958
+   }
+  }
  }
 }

@@ -781,6 +781,18 @@ def interior(xyz, z0, z1, taken=None):
     return (rc, cKDTree(rc)) if len(rc) else None
 
 
+def within(found, pairs, cross, windings, first, last):
+    """The pairs seen in the slices from `first` up to `last`, with only their landings there."""
+    out = [], [], []
+    for p, (middle, k), winding in zip(pairs, cross, windings):
+        keep = (found.z[p.rows] + 0.5 >= first) & (found.z[p.rows] + 0.5 < last)
+        if keep.any():
+            out[0].append(replace(p, rows=p.rows[keep], sign=p.sign[keep]))
+            out[1].append((middle, k[keep]))
+            out[2].append(winding)
+    return out
+
+
 def pick(found, pairs, cross, windings, grids, z0, z1, seed=0):
     """Up to PICKS point pairs per hint: [(pair number, xyz on low, xyz on high, winding), ...]."""
     rng = np.random.default_rng(seed)

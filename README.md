@@ -1,137 +1,16 @@
 # wraplink
 
-Tells Villa's spiral fitter how the surface pieces on different sides of a scroll relate to each other. It follows the sheets round the scroll, counts how many lie between two pieces, and writes the counts as relative-winding points. CPU only, no training, a few seconds per window.
+Tells Villa's spiral fitter how the surface pieces on different sides of a scroll relate to each other. It follows the sheets round the scroll, counts how many lie between two pieces, and writes the counts as relative-winding points. CPU only, no training; a few seconds for a small window, minutes for a large one.
 
 ![Two scroll slices before and after. Without hints much of the published wraps lands on the wrong winding, with hints most of it is right](results/before-after.jpg)
 
 A spiral fit starts from circles. Where a scroll is far from round, the same sheet can end up with one winding number on one side and another on the other side, and no local surface piece can correct that. These hints can, because each one links pieces that are far apart.
 
-## Results
+**Try [sheetwalk](https://github.com/musicowololo-source/sheetwalk) first if your scroll has a public surface prediction.** It came out on 23 December 2026, numbers a whole scroll on an ordinary computer without any surface pieces, and offers the windings of 19 scrolls ready to download. On the same points it was better than a Villa fit with wraplink's hints in four of five places and level in the fifth ([comparison](#next-to-other-methods)).
 
-Share of the published wraps that a fit puts on the right sheet **and** at the right distance from the other sheets, mean of three runs. Same fitter, settings and pieces; only the hints differ. The runs of one kind lie within 2 points of each other.
+wraplink is for you if you already have surface pieces, for example from [OneSheet](https://github.com/praysimanjuntak/onesheet), and want Villa's fit to put them on the right windings, or where there is no surface prediction: for PHerc1667 we found no public one. If your scroll has [published tracks](https://dl.ash2txt.org/datasets/spiral_datasets/), look at [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) too. The [winding model](https://huggingface.co/scrollprize/winding_model_9um) of the Scroll Prize team, alone or with [vesuvius-windsync](https://github.com/mevlanayalcin/vesuvius-windsync), did slightly better in the one window where we compared, and it needs no pieces.
 
-| scroll, wraps | without hints | with hints |
-|---|---|---|
-| PHerc0139, w050 to w055 | 60% | **93%** |
-| PHerc1667, w028 to w033 | 46% | **72%** |
-
-The picture shows the first run of each kind, in one slice.
-
-Below is the same first run on w050 to w055 (version 0.1.0), unrolled. Each row is one winding of the fit, each colour one real sheet, so a good row has one colour. Winding 5 with hints still mixes two sheets.
-
-![Rows of colour, one per winding. Without hints most rows mix two or three colours, with hints most rows have one](results/sheets-per-winding.png)
-
-Version 0.2 was then tested on 11 more wraps, and on two other heights of PHerc1667:
-
-| scroll, wraps | without hints | with hints |
-|---|---|---|
-| PHerc0139, w023 to w033, three runs each | 51% | **92%** |
-| PHerc1667, w028 to w033, lower window, one run each | 32% | **53%** |
-| PHerc1667, w028 to w033, upper window, one run each | 18% | **40%** |
-
-Each is a window of 680 slices. The two PHerc1667 windows are other heights of the wraps used before, not new wraps. In the upper one the hints themselves are poor: they split most wraps between two neighbouring numbers, and wraplink gives no warning there.
-
-The second vote (step 5 below), the correction of the counts (step 6) and the new places of the points (step 7) came after these tests. The final version as a whole has not had a clean test of its fits.
-
-**New in 0.2.1: the counts correct themselves.** Lasagna's sheet density counts too many sheets almost everywhere, 3 to 22% in our windows, and not by the same amount in every place. wraplink now reads the error from its own answer, place by place, and corrects it. Winding per piece straight from the hints, no fit, share right:
-
-| window | 0.2.0 | 0.2.1 |
-|---|---|---|
-| PHerc0139 w036 to w049, three windows | 94, 97, 91% | 94, 98, 91% |
-| PHerc0139 w023 to w033, one window | 96% | 96% |
-| PHerc1667 w028 to w033, lower, middle, upper window | 96, 97, 43% | 100, 99, 43% |
-| PHercParis4, windings 15 to 45, two windows | 83, 86% | 91, 99.5% |
-| PHerc0139 w036 to w049, first window, pieces cut to 4.6 mm | 81% | 91% |
-| PHerc0139 w036 to w049, first window, only a quarter of the pieces | 74% | 86% |
-| PHerc0139 w056 to w059, two height ranges | 75.4, 91.2% | 76.5, 91.5% |
-
-The gain is where it was hard: small pieces, few pieces, and PHercParis4. On ground that was already good it is small, and in the hard upper window of PHerc1667 there is none. Every number is the middle one of several random orders of the pieces (the second PHercParis4 window: one order), because ties can fall either way. In most windows the order changed nothing; in the upper PHerc1667 window 0.2.1 gave 40 to 56%.
-
-All of these were development windows by the end. Only the last row began as a clean test, with the rules written down first: 75.4 to 76.1% and 91.2 to 91.5%. After it we changed one rule (see [docs/tests.md](docs/tests.md#correcting-the-counts)), so the row above is a second look. In whole fits with large pieces the correction changed little, one run each, 0.2.0 to 0.2.1: 92.2 to 92.5% and 80.1 to 81.3% on PHerc0139 (hints from just before that last change), and from 53.4 to 52.5% in the lower window of PHerc1667. With small pieces it helped: with every piece of the first PHerc0139 window cut to 4.6 mm, the fit put 17% on the right sheet without hints, 67% with the hints of 0.2.0 and **72%** with 0.2.1 (two seeds each, within 2 points of each other).
-
-The two scrolls of the first table and w023 to w033 were wraps the method had never seen. For every test the windows, settings, seeds and measure were written down before the first fit.
-
-The method was developed on three other PHerc0139 windows, two seeds each: 23 to 68%, 50 to 90%, and 31 to 69%. Those numbers are not independent evidence, because a mistake in the counting was found there by looking at the known answer.
-
-[Every run](results/runs.json) · [How it was measured](docs/tests.md)
-
-### What it means for writing
-
-One winding of a fit, 32 x 6.8 mm. Both strips use the same papyrus and the same ink; only the winding on which the fit puts each piece differs. With hints 97% of the pieces' surface there comes from one sheet, without hints 44%, and the rest (orange) comes from other sheets, so two lines of writing fall on top of each other.
-
-![The same strip of writing with and without hints; without hints most of it is mixed with other sheets](results/writing-before-after.jpg)
-
-This is a **demonstration, not a test**: the place is in a development window and was picked because writing is visible there. The ink is model output (the Studio model by Priyank Aranke, on AndreasHad's published turns). We claim no reading and no new letters. The picture shows the input pieces at the place the fit gives them, not a surface written by the fitter. In this window lattice-unroll numbers the sheets better than wraplink 0.1.0.
-
-<details><summary>The same strip, read by us from the scan with another ink model</summary>
-
-![The same strip with Reader V5](results/writing-reader-v5.jpg)
-
-Reader V5 by Domenico Russo, run on the published wraps w043 and w044. It was partly trained on this scroll, and we chose the direction of its layers by looking.
-
-</details>
-
-### What this does not show
-
-- **It is not an unrolled scroll.** Each test is one window of 680 slices (6.5 mm) with 6 or 11 wraps.
-- **Between the pieces the surface is not placed closely.** Even with Villa's last step on, the fitted surface lies on the papyrus no better than chance where no piece was given.
-- **Two scrolls, not all scrolls.** It needs Lasagna normals that fit the sheets. On the outer wraps of PHerc1667 (w035 to w041) they do not, and nothing was tested there.
-- **On PHercParis4 only the inner windings.** From winding 15 to 45 the numbers look good (table above), counted against published turns. From 45 to 80 only about half agree with that key, and beyond 80 less than a fifth. The key itself may be wrong out there, so we cannot say which of the two fails.
-- **Not shown to work on very small pieces.** With pieces of 2.3 mm a quarter of the numbers is wrong (table below), and no fit was tested with them. Pieces of 4.6 mm were tested in one development window only.
-- **The PHerc1667 answer key is weaker.** It is only the numbers of the published wraps, and between w029 and w030 it looks doubtful. Some of the missing 28% may be errors in the key.
-- **On PHerc0139 w050 to w055 the hints mostly repair the spacing.** Without hints 88% was already nearest to its own sheet, with hints 93%.
-- **Single counts are often wrong.** Solving all pairs together changed 20% of them on PHerc1667 and 42% in the hardest window. Do not read one hint as proof that two pieces are n sheets apart.
-- **What was cut away stays weak.** OneSheet removes the doubtful parts of a trace. Inside the pieces about 95% ends up right, on the removed parts far less, and the hints cannot help there.
-- **A piece that itself lies on two sheets stays wrong.** No number is right for all of it, and wraplink does not find such a piece.
-- All fits ran on the CPU with 1,200 steps. A longer or larger fit may gain more or less.
-
-### Compared with lattice-unroll
-
-[lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts solves a whole scroll from the published surface tracks and writes surfaces, without a fit. We ran it, unmodified and with the options of its README, on three PHerc0139 windows. The measure is the one above, on the same points of the published wraps. A point with no surface within 10 voxels counts as wrong.
-
-| PHerc0139 window | Villa fit | fit with wraplink 0.1.0 | lattice-unroll |
-|---|---|---|---|
-| w050 to w055 | 60% | **93%** | 90.5% |
-| w043 to w049, development 2 | 50% | 90% | **96%** |
-| w043 to w049, development 3 | 31% | 69% | **90.5%** |
-
-On this scroll lattice-unroll is about level in the easy window and clearly better in the two hard ones. The conditions favoured wraplink: it was developed on those two windows, and its pieces were cut from the wraps that are scored. lattice-unroll also solved about 110 sheets at once, in 8 to 11 minutes on one CPU core.
-
-We then compared the new version with lattice-unroll on wraps that were fresh for both tools: PHerc0139 w023 to w033, 11 wraps, 680 slices, scored on the same 123,373 points.
-
-| PHerc0139 window | Villa fit | fit with wraplink 0.2 | lattice-unroll |
-|---|---|---|---|
-| w023 to w033 | 51% | 92% | 91% |
-
-The two are level there. wraplink again had the advantage that its pieces were cut from the wraps that are scored. The fits are the mean of three runs, lattice-unroll is one run.
-
-Limits: one scroll, one lattice-unroll run per window, two or three fits. The score is about winding numbers, not about how closely a surface follows the papyrus. The rules were written down before the runs, in our own files.
-
-**Which one to use.** If the scroll has [published tracks](https://dl.ash2txt.org/datasets/spiral_datasets/), try lattice-unroll first. wraplink is for when you already have surface pieces and want Villa's fit to put them on the right windings. It needs a Lasagna prediction, not tracks.
-
-### What the output looks like, next to other methods
-
-![One winding of PHerc0139 as three methods output it](results/surface-three-methods.jpg)
-
-One winding of PHerc0139, once round, as output by the Villa spiral fit alone, the same fit with wraplink hints, and lattice-unroll. Top: one XY slice of the scan. Below: the same winding laid flat, 54 x 6 mm, with the scan sampled on each tool's own output surface.
-
-| | Villa alone | Villa + wraplink hints | lattice-unroll |
-|---|---|---|---|
-| shown winding, on its own sheet | 65% | 92% | 96% |
-| all windings that hold w023-w033, on their own sheet | 66% | 81% | 93% |
-| shown winding, on papyrus | 39% | 46% | 59% |
-
-The hints move most of the winding onto the right sheet. lattice-unroll lies closer to the papyrus than either Villa fit. It uses published tracks; both Villa fits got surface pieces cut from the published wraps w023-w033.
-
-This is an illustration from one fit each (seed 11) at one slice, not a new test. The hints are the ones of the w023 to w033 test above, made before the final 0.2. The slice and the winding were set by a rule written before looking; the whole-turn view was added after the close-ups below had been seen. Both Villa fits were continued for 200 steps with the snap to papyrus on and `loss_weight_unattached_pcl_dt` set to 0.
-
-![Close-up of a typical and a weak place](results/close-up-two-places.jpg)
-
-Close-ups, 5 x 5 mm. Top: the sector with the median gain from the hints. Bottom: the sector where the hints are right least often (71%, against 63% without them and 86% for lattice-unroll). At this scale the two Villa fits look much alike, and both often cross air.
-
-Scan and published wraps: Vesuvius Challenge and EduceLab, CC BY-NC 4.0. Traced turns and numbering key: AndreasHad. Villa spiral fit: ScrollPrize/villa. lattice-unroll: Matt Watts. The pictures are CC BY-NC 4.0.
-
-## Use it
+## Install and try
 
 Python 3.10 or newer:
 
@@ -139,7 +18,7 @@ Python 3.10 or newer:
 pip install .
 ~~~
 
-Try it on the small example first, 123 pieces of six wraps of PHerc1667. It downloads about 170 MB and needs no fit:
+A small example, 123 pieces of six wraps of PHerc1667. It downloads about 170 MB and needs no fit:
 
 ~~~bash
 cd examples/PHerc1667
@@ -148,9 +27,110 @@ wraplink download PHerc1667 lasagna --z 20324 23044
 wraplink hints pieces/ --inputs inputs.json --z 20324 23044 --piece-scale 4 --out hints.json --numbers numbers.csv
 ~~~
 
-`numbers.csv` then has the winding of every piece, from its one end to the other.
+`numbers.csv` then has the winding of every piece, from its one end to the other. For your own scroll see [below](#use-it-on-your-own-scroll).
 
-For your own scroll you need surface pieces as tifxyz folders, in the voxels of a scan that has a public Lasagna prediction. Heights are in full-size voxels of that scan. On 24 December 2026 the download worked for all 23 scrolls with a usable public prediction, tried with one thin layer each.
+## Results
+
+**What "without hints" means here:** a reduced Villa fit, not Villa's default. It has no winding model, no traced fibres and no outer shell, and 1,200 steps instead of 30,000, without the last step that pulls the sheets onto whole windings. Both columns have the same fitter, settings and pieces; only the hints differ.
+
+| scroll, wraps, mean of three runs | right sheet **and** right distance: without hints | with hints | on its own sheet: without | with |
+|---|---|---|---|---|
+| PHerc1667, w028 to w033 | 46% | **72%** | 44% | 80% |
+| PHerc0139, w050 to w055 | 60% | **93%** | 88% | 93% |
+| PHerc0139, w023 to w033 | 51% | **92%** (spacing, see below) | 90% | 92% |
+
+**Read both halves.** On PHerc1667 the hints move much of the papyrus to the right sheet in these short fits; a [long fit](#at-villas-full-length) does most of that part by itself. The gain also depends on the preparation: with the example files of this repository and hints of 0.2.1 it is 57 to 79%, on their own sheet 64 to 80%. On PHerc0139 about nine in ten points were on their own sheet already, so there the hints mostly repair the distance between the sheets.
+
+**On w023 to w033 one setting does the same without any hint.** With `model_initial_dr_per_winding`, the distance between windings the fit starts from, at 12.8 instead of our 16, the fit without hints reached 92.1, 91.6 and 92.1%. We read 12.8 off the answer key, so it is not something you would know beforehand; wraplink got there without the key. The 51 to 92% is a repair of the spacing, no more. In the other two places it was not so: of up to five starting distances the best without hints gave 59% on w050 to w055, against 93% with hints, and 60% on PHerc1667, against 79%. No other setting was tried. These are fits of 1,200 steps; at [full length](#at-villas-full-length) a starting distance gave about half of the gain on PHerc1667. [Details](docs/results.md#one-setting-instead-of-hints)
+
+The wraps were new to the method, and the rules were written down before the first fit. The pieces were cut from the same published wraps that give the score. The final version was not repeated on them; its own clean test is [the next one](#at-villas-full-length). At two other heights of PHerc1667, one run each, the hints gave 32 to 53% and 18 to 40%.
+
+### At Villa's full length
+
+30,000 steps, with Villa's last step, hints of 0.2.1. Still without winding model, fibres and shell.
+
+**Clean test, one new place on PHercParis4**, windings 15 to 45, rules frozen before the window was opened:
+
+| seed | right sheet and right distance: without hints | with hints | on its own sheet: without | with |
+|---|---|---|---|---|
+| 11 | 55% | **68%** | 71% | 74% |
+| 12 | 55% | **68%** | 72% | 74% |
+
+The hints help here (by a bar we had lowered from 10 to 2 points before opening the window; the lead is 12), but **the result missed the bar we had set for a good one, 80% right.** The two runs are nearly identical, so this is one test of one place. All of the gain lies near the given pieces, 61 to 80%; where no piece is near, 45% was right in both. The window has few pieces, and the hints themselves are only about 80% right there. wraplink's warning before the run named a block that turned out not to be the problem. [Details](docs/results.md#the-clean-test-on-phercparis4)
+
+**Development windows, not clean tests.** Right sheet and right distance:
+
+| window | seed | without hints | with hints |
+|---|---|---|---|
+| PHerc0139, w043 to w049 | 11 | 73% | **87%** |
+| | 12 | 84% | **87%** |
+| PHerc0139, w036 to w049, another height | 11 | 41% | **81%** |
+| PHerc1667, w028 to w033 | 11 | 34%, and 39% before the last step | **80%** |
+| | 12 | 53% | **80%** |
+| PHercParis4, windings 15 to 45 | 11 | 85% | **96%** |
+| | 12 | 50%, and 77% before the last step | **96%** |
+
+A long fit closes much of the gap by itself: in w043 to w049 it was 31 against 69% after 1,200 steps. On PHerc1667 the fits without hints then had 74 and 75% on their own sheet, against 82% with hints, so at full length most of the gain there is no longer about the sheet: without hints the windings came out 29 to 41% too far apart, with hints 8%. **About half of that gain is one setting:** with a starting distance read off the answer key the fits without hints reached 54 and 74%, against 34 and 53% before and 80 and 80% with hints. In one PHercParis4 fit without hints Villa's last step seems to have moved a block of windings to a wrong number; the fits with hints lost less than a point there. On PHercParis4 the pieces came from traces that nobody had checked, not from the scored surfaces. [Details](docs/results.md#at-villas-full-length)
+
+### Next to other methods
+
+**sheetwalk**, its published windings (release scrolls-1.0.0) against Villa fits with wraplink's hints, on the same points, right winding:
+
+| place | sheetwalk | fit with wraplink | fit without hints |
+|---|---|---|---|
+| PHercParis4, windings 15 to 45, our clean test | **97.0%** | 67.8% | 55% |
+| PHercParis4, windings 15 to 45, development window | **98.4%** | 96.2% | 85, 50% |
+| PHerc0139, w036 to w049 (z 10800) | **90.0%** | 81.1% | 41% |
+| PHerc0139, w043 to w049 (z 23248) | **94.6%** | 87.0, 87.3% | 73, 84% |
+| PHerc0139, w023 to w033, short fits | 93.2% | 92.1% | 51% |
+
+Within 2 points we call it level. None of the five places was new to us when we made this comparison. On PHerc0139 our pieces were cut from the scored wraps, which favours us. We scored the author's finished windings and did not run the tool, and we scored winding numbers only, not how well a surface lies on the papyrus. Whether sheetwalk's output makes a Villa fit better was not tried. [Details](docs/results.md#compared-with-sheetwalk)
+
+**The others**, PHerc0139, right sheet and right distance, the fits with 1,200 steps:
+
+| window | reduced Villa fit | with wraplink | with the team's winding model | lattice-unroll |
+|---|---|---|---|---|
+| w023 to w033 | 51% | 92.1% | 75% at Villa's weights, **93.3%** at spacing weight 60 | 91% |
+| w050 to w055 | 60% | **93%** | | 90.5% |
+| w043 to w049, development 2 | 50% | 90% | | **96%** |
+| w043 to w049, development 3 | 31% | 69% | | **90.5%** |
+
+- **The winding model** was about a point better than wraplink, and adding the hints to it did not help (92.5%). It was trained on all three scrolls used here, almost surely with these very wraps, and took 3.5 hours on two GPUs. One window; not compared on the other two scrolls.
+- **Two newer tools** in the same window w023 to w033, three seeds each. The team's `winding_surface_model_v3` (18 December 2026) was level with wraplink: 92.1% on average, 91.6 to 92.8. [vesuvius-windsync](https://github.com/mevlanayalcin/vesuvius-windsync) by mevlanayalcin, which joins a winding model's rays into one field, was better: 93.5% on the older model's rays and 93.1% on those of v3 (91.2% at Villa's own spacing weight). v3 and windsync need no graphics card: v3 took about 3 hours on a 4-core CPU, windsync at most 2 minutes. We ran v3 through windsync's own bridge, and windsync is meant for whole scrolls, not for one window.
+- **lattice-unroll** by Matt Watts is level in the easy windows and clearly better in the two hard ones. It needs published tracks, solves a whole scroll at once and writes surfaces, which also lie closer to the papyrus.
+- wraplink had the advantage that its pieces were cut from the wraps that are scored.
+
+We have not compared it with the other tools [listed below](#built-on). [Details on the winding model, and what the output of three methods looks like](docs/results.md#compared-with-the-organisers-winding-model)
+
+### What it means for writing
+
+One winding of a fit of 30,000 steps, PHerc0139 w036 to w049, 32 x 6.5 mm. The papyrus and the ink are the same in both; orange is surface that comes from another sheet. With hints 99% of the pieces' surface comes from one sheet, without hints 40%:
+
+![The same strip of writing with and without hints, after 30,000 steps; without hints more than half of it comes from other sheets](results/writing-full-length.jpg)
+
+A **demonstration, not a test**: a development window and one seed, and a place chosen for its writing before we looked at either fit there. Over all 35 such strips the mean is 98 against 65%. In w043 to w049 a strip that differed after 1,200 steps no longer differed after 30,000. The ink is the output of a model (the Studio model by Priyank Aranke, on AndreasHad's published turns). We claim no reading and no new letters. [More](docs/results.md#what-it-means-for-writing)
+
+## What this does not show
+
+- **It is not an unrolled scroll.** Each test is one window of 680 slices (6.5 mm) with 6 to 31 windings.
+- **Where a window is cut can change the answer.** In one hard place of PHerc0139 the numbers without a fit were 52 to 94% right over 18 slightly different cuts, because a block of about a third of the surface came out one winding off in 7 of them. In PHercParis4 the same version held between 89 and 99.5%. Neither the new count correction nor `--as-counted` is safe everywhere. **`--margin 2400`**, new in 0.2.2, helps: it numbers the pieces 2,400 voxels (6 mm) further at both ends and writes hints only inside your range. In development runs the worst of those 18 cuts rose from 52 to 88%, and one window at the crumple of PHerc1667 from 60 to 95%. It is not a full cure. In one easy place of PHerc0139 the share of right hints fell from 95.8 to 94.5%. Above about z 30,300 of PHerc1667 the numbers stay weak (54 to 79%), and two of 32 cuts there got worse, from 74 to 55 and 54%. On PHercParis4 it was no real help: the window of the clean test stayed at 80% of the numbers right, and another went from 91.0 to 92.5%. It has had no clean test, and no fit was run with such hints. [Table](docs/results.md#correcting-the-counts-new-in-021)
+- **Beyond a sharp fold a whole block of pieces can come out one winding off.** In our clean test on PHercParis4 this happened on one side of the scroll: on the CT a sheet runs unbroken round the fold, but the tool gave its two sides different numbers. The links that follow a sheet a long way round the fold were wrong in the same direction and outvoted the short ones. There is no fix for it yet that works on all three scrolls. We looked at this after the test, with the numbers drawn on the CT, so it explains the result and does not change it. [More](docs/results.md#the-clean-test-on-phercparis4)
+- **Most fits are short.** Only the PHercParis4 clean test ran at full length. In one of the four development windows we ran at full length the gain became much smaller.
+- **Between the pieces the surface is not placed closely.** In our 1,200-step fits, even with Villa's last step on, it lay on the papyrus no better than chance where no piece was given.
+- **Not every scroll, and not every part.** It needs Lasagna normals that fit the sheets. On the outer wraps of PHerc1667 (w035 to w041) they do not, and nothing was tested there. In the upper window of PHerc1667 the hints themselves are poor.
+- **On PHercParis4 only the inner windings.** From 15 to 45 the numbers were good in the two windows used for development, but in the clean test the fit with hints ended at 68%, not at the 96% of a used window. From 45 to 80 only about half agree with the key, and beyond 80 less than a fifth. The key itself may be wrong out there.
+- **The answer keys are not perfect.** For PHerc1667 it is only the numbers of the published wraps, and between w029 and w030 it looks doubtful. The one for PHerc0139 is AndreasHad's, and doubtful in places too. The one for PHercParis4 is numbered with the team's own fit.
+- **Small pieces are weaker.** With pieces of 2.3 mm a quarter of the numbers is wrong, and no fit was tested with them. Pieces of 4.6 mm were tested in one development window only.
+- **Missing wraps can break it.** With 3 or 4 wraps missing between 40 and 97% was right, depending on the place. [What else we tried](docs/results.md#when-it-works-and-when-it-does-not)
+- **Single counts are often wrong.** Solving all pairs together changed 20% of them on PHerc1667 and 42% in the hardest window. Do not read one hint as proof that two pieces are n sheets apart.
+- **What was cut away stays weak.** OneSheet removes the doubtful parts of a trace. Inside the pieces about 95% ends up right, on the removed parts far less.
+- **A piece that itself lies on two sheets stays wrong,** and wraplink does not find such a piece.
+
+[Everything in detail](docs/results.md) · [Every run](results/runs.json) · [How it was measured](docs/tests.md)
+
+## Use it on your own scroll
+
+You need surface pieces as tifxyz folders, in the voxels of a scan that has a public Lasagna prediction. Heights are in full-size voxels of that scan. On 24 December 2026 the download worked for all 23 scrolls with a usable public prediction, tried with one thin layer each.
 
 ~~~bash
 # 1. the part of the Lasagna prediction that your window needs
@@ -163,16 +143,17 @@ wraplink umbilicus lasagna/PHerc1667-20251217075048-lasagna-20260724.lasagna.jso
 wraplink hints pieces/ --inputs inputs.json --z 20324 23044 --piece-scale 4 --out hints.json --pairs hints.csv
 ~~~
 
-- `--piece-scale 4` is for pieces in 9.6 micron voxels, as OneSheet writes them. Leave it out when they are in full-size voxels.
-- [examples/inputs-PHerc1667.json](examples/inputs-PHerc1667.json) is a complete `inputs.json`. The two direction fields must be right for your scan: copy them from the open-data catalog. Without an `inputs.json`, give `--lasagna`, `--umbilicus` (in full-size voxels) and `--sense`.
+- **Check the direction first.** The two direction fields in `inputs.json` (or `--sense`) must be right for your scan: copy them from the open-data catalog. [examples/inputs-PHerc1667.json](examples/inputs-PHerc1667.json) is a complete file. **A reversed direction can pass without any warning**, so wraplink prints the direction it uses; compare it. In our own example only 59% of the pieces kept the number of the right run. We tried to detect it from the data and could not: [24 cases](docs/tests.md#can-a-reversed-direction-be-detected).
+- **`--piece-scale 4`** is for pieces in 9.6 micron voxels, as OneSheet writes them; leave it out when they are in full-size voxels. If you forget it, the message says at which heights the pieces lie and which scale would fit.
+- Without an `inputs.json`, give `--lasagna`, `--umbilicus` (in full-size voxels) and `--sense`.
 - `hints.json` holds VC3D point collections, `hints.csv` the same as a table.
 - `--numbers numbers.csv` also writes one winding per piece, straight from the hints. Only differences inside one group mean something. `support` is the share of a piece's votes that agree with its number. 0.4 to 0.6 is normal; look at pieces below 0.4 yourself.
-- If the Lasagna normals do not fit a piece, wraplink names it. If they fit hardly any, it stops.
-- Give at least 1,400 voxels of height; we used 2,720. For pieces under 5 mm add `--slice-step 92`. These are voxels of a 2.4 micron scan. In a 9.4 micron scan take a quarter: 350, 680 and 23.
-- wraplink fits its own distances to the scan: 2.4 micron scans have Lasagna voxels of 16 full-size voxels, 9.4 micron ones of 4. All our tests of the results were on 2.4 micron scans; on coarser ones only the arithmetic was tested.
+- Give at least 1,400 voxels of height; we used 2,720. For pieces under 5 mm add `--slice-step 92`. These are voxels of a 2.4 micron scan. In a 9.4 micron scan take a quarter: 350, 680 and 23. All tests above were on 2.4 micron scans.
+- **`--margin 2400`** makes the numbers depend less on where you cut ([limits](#what-this-does-not-show)). Download Lasagna for the longer range first, here `--z 17924 25444`, and give pieces that reach that far. Counting takes about 2.8 times as long for a window of 2,720. Without the option the hints are those of 0.2.1.
 - wraplink prints how many sheets Lasagna counts for every real one, and corrects it. `--as-counted` leaves the counts as they are, as version 0.2.0 did.
 - A large window needs memory: for 6,000 pieces of PHercParis4 the solving alone took 7 GB and 7 minutes.
-- wraplink warns when the pieces seem to jump between sheets, when the nearest pieces are four or more sheets apart, when many pieces get no hint, and when almost nothing ties a large block of pieces to the rest. Such a block can be one winding off as a whole, as in the upper PHerc1667 window. This last warning often comes when nothing is wrong: it also came in the lower PHerc1667 window, where 99.6% was right. It names the pieces to look at.
+
+**Warnings.** wraplink names pieces that the Lasagna normals do not fit, and stops if they fit hardly any. It warns when the pieces seem to jump between sheets, when the nearest pieces are four or more sheets apart, when many pieces get no hint, and when almost nothing ties a large block of pieces to the rest. Take this last one seriously: such a block can be one winding off as a whole. It can still come up with `--margin` where the numbers are right. Over 101 windows it came in 16 of the 19 where less than 85% was right, but also in 9 of the 56 where 95% or more was.
 
 Then load pieces and hints into one object store and fit. `--scale-factor` is 0.25 for pieces in 9.6 micron voxels and 1 for the hints:
 
@@ -187,35 +168,9 @@ VILLA=path/to/villa PYTHON=python bash examples/fit.sh inputs.json store.vcobj 2
 
 **The settings matter.** With Villa's default scaling in a small window like ours only three relative-winding pairs were drawn per step, so hints would hardly count. [examples/fit_config.py](examples/fit_config.py) asks for 500, which Villa scales to 36 per step in 680 slices, and lists everything else we set.
 
-**Villa's last step and loose points.** Late in a fit Villa pulls the sheets onto whole windings. Hint points that it ties to no piece are then pulled one by one, and that can tear a fit apart: with hints from wraplink 0.1.0, where about 1% of the points were loose, the share on the right sheet fell from 80 to 43%, from 90 to 48% and from 92 to 86%. Version 0.2 keeps its points away from the rims of the pieces and from places where two pieces touch. In the two windows we checked Villa found no loose point left, and two whole fits of w023 to w033 with Villa's own setting of this step ended at 92%, with 75% of the points close to a whole winding (chance is 30%; 6% without the step).
+**Always set `"loss_weight_unattached_pcl_dt": 0.0`**, as `fit_config.py` does. Late in a fit Villa pulls hint points that it ties to no piece one by one, and that can tear a fit apart: with hints of 0.1.0 one fell from 90 to 48%. Version 0.2.1 leaves few such points, but not none: 96 of 37,944 pairs on PHercParis4. With traced fibres in your fit the setting also turns off their pull. [Details](docs/results.md#villas-last-step-and-loose-points)
 
-Set `"loss_weight_unattached_pcl_dt": 0.0` all the same, as `fit_config.py` does. It switches that pull off, and in our fits it cost nothing. It is needed with hints from 0.1.0 or loose points of your own. With traced fibres in your fit it also turns off their pull. All these were fits of 1,200 steps; nobody has checked it at Villa's full 30,000.
-
-To repeat the PHerc1667 test from the public data, see [docs/tests.md](docs/tests.md#repeat-the-pherc1667-test).
-
-## When it works and when it does not
-
-Winding per piece straight from the hints, no fit, share right in one PHerc0139 window that was used for development:
-
-| situation | right | warning |
-|---|---|---|
-| 14 wraps, 253 pieces, 2,720 voxels high | 94% | |
-| 1 to 3 wraps in a row without pieces | 95 to 96% | |
-| 4 wraps in a row without pieces | 95% | yes |
-| 5 wraps in a row without pieces | 71% | yes |
-| only half of the pieces | 94% | |
-| only a quarter of the pieces | 86% | yes |
-| only 2 or 3 wraps | 92 to 94% | with 2 |
-| pieces cut to 4.6 mm | 91% | yes |
-| pieces cut to 2.3 mm, `--slice-step 92` | 75% | yes |
-| only 1,400 / 900 / 600 voxels high | 85 / 77 / 71% | yes |
-| published wraps, not cut into pieces | 53% | yes |
-| wrong `--sense` | 73% | only the general one about a loose block |
-| umbilicus 200 or 500 voxels off | 94% | |
-
-**Missing wraps depend on where they are.** The README of 0.2.0 said that 1 to 4 missing wraps leave 93 to 95% right. That was one place. We then took out 3 or 4 wraps at 22 other places in four windows: between 40 and 97% was right, 83% in the middle case. Wherever less than 80% was right wraplink gave a warning, but two places with 83 and 84% came without one. In two places of one hard window 0.2.1 was clearly worse than 0.2.0 (58 to 47% and 54 to 40%); both versions warn there.
-
-One window. Take it as a guide, not as a promise. The middle one of five random orders of the pieces; they differed by a point at most, except for the uncut wraps (41 to 57%).
+To repeat our numbers from the public data, see [bench/README.md](bench/README.md).
 
 ## How it works
 
@@ -250,13 +205,14 @@ Others worked on relative windings before this:
 - [vesuvius-windsync](https://github.com/mevlanayalcin/vesuvius-windsync) by mevlanayalcin: joins winding counts along rays into one field for the whole scroll and exports same and relative windings for the fitter.
 - [wsm-winding-constraints-0332](https://github.com/TAUIL-Abd-Elilah/wsm-winding-constraints-0332) by TAUIL Abd-Elilah: turns the winding surface model of the Scroll Prize team into constraints along rays for the fitter.
 
-Three share more of the idea:
+Four share more of the idea:
 
+- [sheetwalk](https://github.com/musicowololo-source/sheetwalk) by musicowololo-source: gives every sheet of a whole scroll its winding number from the public surface prediction and Lasagna, without a GPU, training or ready pieces, with a confidence at every point. It writes surfaces, and inputs for Villa's fit, relative windings among them.
 - [lattice-unroll](https://github.com/mrwatts88/lattice-unroll) by Matt Watts: takes the published surface tracks, which run round the scroll and along it, counts how often each has gone round, links it to the next track outward, and solves one whole number per track exactly. It writes surfaces.
 - The [fibre winding solver](https://github.com/ScrollPrize/villa/tree/main/vesuvius/src/vesuvius/neural_tracing/fiber_trace_3d) in Villa, from pull requests [2216](https://github.com/ScrollPrize/villa/pull/2216) and [2546](https://github.com/ScrollPrize/villa/pull/2546) by hendrikschilling: measures how many windings lie between traced fibres with Lasagna, keeps count of the turn along each fibre, and solves one whole number per fibre.
 - [HerculeX](https://github.com/adambetka2/HerculeX) by Adam Betka: links neighbouring bits of sheet into patches, links patches to the next wrap along the normals, and solves whole windings exactly. It writes surfaces.
 
-So neither going round the scroll nor solving all windings together is new. What wraplink adds, as far as we found, is the combination: it takes separate surface pieces, follows the Lasagna sheet directions from one to another instead of relying on ready-made tracks or fibres, and gives the result to Villa's fitter as relative windings. We compared it with [lattice-unroll](#compared-with-lattice-unroll) only, not with the others. If we missed earlier work, please tell us.
+So neither going round the scroll nor solving all windings together is new. What wraplink adds, as far as we found, is the combination: it takes separate surface pieces, follows the Lasagna sheet directions from one to another instead of relying on ready-made tracks, fibres or a surface prediction, and gives the result to Villa's fitter as relative windings. We compared it with [sheetwalk, lattice-unroll, the team's winding models and vesuvius-windsync](#next-to-other-methods) only, not with the others. If we missed earlier work, please tell us.
 
 ## Licence
 
