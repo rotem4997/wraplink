@@ -70,7 +70,7 @@ The hints help here (by a bar we had lowered from 10 to 2 points before opening 
 | PHercParis4, windings 15 to 45 | 11 | 85% | **96%** |
 | | 12 | 50%, and 77% before the last step | **96%** |
 
-A long fit closes much of the gap by itself: in w043 to w049 it was 31 against 69% after 1,200 steps. On PHerc1667 the fits without hints then had 74 and 75% on their own sheet, against 82% with hints, so at full length most of the gain there is no longer about the sheet: without hints the windings came out 29 to 41% too far apart, with hints 8%. **About half of that gain is one setting:** with a starting distance read off the answer key the fits without hints reached 54 and 74%, against 34 and 53% before and 80 and 80% with hints. In one PHercParis4 fit without hints Villa's last step seems to have moved a block of windings to a wrong number; the fits with hints lost less than a point there. On PHercParis4 the pieces came from traces that nobody had checked, not from the scored surfaces. [Details](docs/results.md#at-villas-full-length)
+A long fit closes much of the gap by itself: in w043 to w049 it was 56 against 74% after 1,200 steps. On PHerc1667 the fits without hints then had 74 and 75% on their own sheet, against 82% with hints, so at full length most of the gain there is no longer about the sheet: without hints the windings came out 29 to 41% too far apart, with hints 8%. **About half of that gain is one setting:** with a starting distance read off the answer key the fits without hints reached 54 and 74%, against 34 and 53% before and 80 and 80% with hints. In one PHercParis4 fit without hints Villa's last step seems to have moved a block of windings to a wrong number; the fits with hints lost less than a point there. On PHercParis4 the pieces came from traces that nobody had checked, not from the scored surfaces. [Details](docs/results.md#at-villas-full-length)
 
 ### Next to other methods
 
@@ -93,7 +93,7 @@ Within 2 points we call it level. None of the five places was new to us when we 
 | w023 to w033 | 51% | 92.1% | 75% at Villa's weights, **93.3%** at spacing weight 60 | 91% |
 | w050 to w055 | 60% | **93%** | | 90.5% |
 | w043 to w049, development 2 | 50% | 90% | | **96%** |
-| w043 to w049, development 3 | 31% | 69% | | **90.5%** |
+| w043 to w049, development 3 (corrected 31 December 2026) | 56% | 74% | | **90.5%** |
 
 - **The winding model** was about a point better than wraplink, and adding the hints to it did not help (92.5%). It was trained on all three scrolls used here, almost surely with these very wraps, and took 3.5 hours on two GPUs. One window; not compared on the other two scrolls.
 - **Two newer tools** in the same window w023 to w033, three seeds each. The team's `winding_surface_model_v3` (18 December 2026) was level with wraplink: 92.1% on average, 91.6 to 92.8. [vesuvius-windsync](https://github.com/mevlanayalcin/vesuvius-windsync) by mevlanayalcin, which joins a winding model's rays into one field, was better: 93.5% on the older model's rays and 93.1% on those of v3 (91.2% at Villa's own spacing weight). v3 and windsync need no graphics card: v3 took about 3 hours on a 4-core CPU, windsync at most 2 minutes. We ran v3 through windsync's own bridge, and windsync is meant for whole scrolls, not for one window.

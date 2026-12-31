@@ -32,7 +32,9 @@ The second vote, the correction of the counts and the new places of the points (
 
 The two scrolls of the first table and w023 to w033 were wraps the method had never seen. For every test the windows, settings, seeds and measure were written down before the first fit.
 
-The method was developed on three other PHerc0139 windows, two seeds each: 23 to 68%, 50 to 90%, and 31 to 69%. Those numbers are not independent evidence, because a mistake in the counting was found there by looking at the known answer.
+The method was developed on three other PHerc0139 windows, two seeds each: 23 to 68%, 50 to 90%, and 56 to 74%. Those numbers are not independent evidence, because a mistake in the counting was found there by looking at the known answer.
+
+**Correction, 31 December 2026.** For the third window (full-size z 23248 to 25968) earlier versions of this page said 31 to 69%. Those fits had run without the Lasagna sheet density and normals: the fitter keeps one packed copy per cache folder, ours did not cover this height, and it gives no error. With them, two seeds each, it is 55 and 56% without hints and 74 and 74% with. The gain is 19 points, not 38. The logs of the two clean tests, w050 to w055 and PHerc1667, were checked and are not affected.
 
 ## Correcting the counts, new in 0.2.1
 
@@ -112,7 +114,7 @@ The first tests ran for 1,200 steps. Villa's own default is 30,000, so we ran tw
 | w043 to w049, 23248 to 25968 | 12 | 84% | **87%** |
 | w036 to w049, 10800 to 13520 | 11 | 41% | **81%** |
 
-The hints still help, but a long fit can close much of the gap by itself. In w043 to w049 it was 31 against 69% after 1,200 steps (hints of 0.1.0). In w036 to w049 the fit without hints gained nothing from the length.
+The hints still help, but a long fit can close much of the gap by itself. In w043 to w049 it was 56 against 74% after 1,200 steps (hints of 0.1.0). In w036 to w049 the fit without hints gained nothing from the length.
 
 In w043 to w049 (seed 11) we also looked at the surface the fit itself writes. Inside the pieces 81% of it lies on the right sheet without hints and 86% with them; between the pieces, up to 2 mm away from one, 59 and 68%.
 
@@ -262,7 +264,7 @@ For PHerc1667 we found no public surface prediction, so there was nothing to com
 |---|---|---|---|
 | w050 to w055 | 60% | **93%** | 90.5% |
 | w043 to w049, development 2 | 50% | 90% | **96%** |
-| w043 to w049, development 3 | 31% | 69% | **90.5%** |
+| w043 to w049, development 3 (corrected 31 December 2026) | 56% | 74% | **90.5%** |
 
 On this scroll lattice-unroll is about level in the easy window and clearly better in the two hard ones. The conditions favoured wraplink: it was developed on those two windows, and its pieces were cut from the wraps that are scored. lattice-unroll also solved about 110 sheets at once, in 8 to 11 minutes on one CPU core.
 

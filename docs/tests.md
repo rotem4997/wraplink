@@ -176,8 +176,10 @@ The tests above were run with research scripts. The code here is a clean rewrite
 |---|---|---|
 | PHerc0139 w050 to w055 | 93% | 93% |
 | PHerc0139 development 1 | 68% | 68% |
-| PHerc0139 development 3 | 69% | 72% |
+| PHerc0139 development 3 | 69%, void | 72%, not checked |
 | PHerc1667 w028 to w033 | 72% | 77% |
+
+The 69% is void, see the correction of 31 December 2026 in [results.md](results.md). The log of the 72% is no longer at hand, so we cannot say whether it has the same fault.
 
 The 77% does not replace the 72%, which is the result under the rules fixed beforehand. On PHerc1667 the released path differs in two ways: the centre line is fitted to the window alone, and OneSheet's pieces go in as they are, without a further cell being trimmed from their border. Without hints, two runs along this path gave 53% and 51% (seeds 11 and 12), a little higher than the 46% of the test. The third was not finished, so this is one run with hints against two without, not a full before and after.
 
